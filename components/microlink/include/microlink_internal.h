@@ -708,6 +708,14 @@ struct microlink_s {
     /* Most recent netcheck RTT measurements per derp_regions[] slot.
      * Same index as derp_regions; 0 = no measurement / timed out. */
     uint16_t derp_rtt_ms[ML_MAX_DERP_REGIONS];
+    uint64_t netcheck_at_ms;
+    uint32_t netcheck_fingerprint;
+    uint32_t netcheck_epoch;
+    uint32_t netcheck_saved_epoch;
+    uint32_t netcheck_sta_ip;
+    uint32_t netcheck_sta_gateway;
+    uint16_t netcheck_best_region;
+    uint8_t netcheck_uplink_index;
     bool netinfo_dirty;            /* derp_home_region changed since the last Hostinfo the control plane saw */
     bool wg_tx_copyfree;           /* WireGuard TX: encrypt in place in the outgoing SPIRAM pbuf (true) or copy (false) */
 

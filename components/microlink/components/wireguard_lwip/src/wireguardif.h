@@ -147,6 +147,7 @@ err_t wireguardif_peer_is_up(struct netif *netif, u8_t peer_index, ip_addr_t *cu
 // programmed exactly like that, so this answers "is this address a tailnet node" without being fooled
 // by an exit-node peer's 0.0.0.0/0. Read-only; call it from the TCP/IP thread.
 bool wireguardif_has_host_route(struct netif *netif, const ip4_addr_t *ip);
+bool wireguardif_endpoint_usable(struct netif *netif, const ip_addr_t *addr);
 
 // Register a DERP relay output callback for peers without direct endpoints
 // This callback is invoked when a WireGuard packet needs to be sent to a peer

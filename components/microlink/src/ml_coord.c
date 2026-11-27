@@ -2614,6 +2614,62 @@ static int add_endpoints_to_json(microlink_t *ml, cJSON *root) {
  * MapResponse, DERPMap included, arrives on the long-poll stream instead.
  * No-op when the JSON carries no DERPMap. Returns true when at least one
  * region was parsed. */
+static uint32_t derp_map_fingerprint(const microlink_t *ml)
+{
+    /* Every parsed region (including padding and unused nodes) is zeroed. */
+    const uint8_t *data = (const uint8_t *)ml->derp_regions;
+    size_t len = ml->derp_region_count * sizeof ml->derp_regions[0];
+    uint32_t hash = 2166136261u ^ ml->derp_region_count;
+    for (size_t i = 0; i < len; i++) hash = (hash ^ data[i]) * 16777619u;
+    return hash;
+}
+
+static uint16_t select_measured_derp(microlink_t *ml)
+{
+    /* A single dialable region needs no comparison. Do not choose a
+     * STUN-only region as the home relay. */
+    if (ml->derp_region_count == 1) {
+        const ml_derp_region_t *region = &ml->derp_regions[0];
+        for (int i = 0; i < region->node_count; i++) {
+            if (!region->nodes[i].stun_only && region->nodes[i].hostname[0]) {
+                ml->netcheck_best_region = 0;
+                memset(ml->derp_rtt_ms, 0, sizeof ml->derp_rtt_ms);
+                return region->region_id;
+            }
+        }
+    }
+
+    /* Current STUN probes bind to the STA source address. Reuse results
+     * only for a known source/gateway and unchanged pinned uplink. Keep
+     * probing when the source path cannot be identified. */
+    esp_netif_t *sta = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    esp_netif_ip_info_t path = {0};
+    bool cacheable = sta && esp_netif_is_netif_up(sta) &&
+        esp_netif_get_ip_info(sta, &path) == ESP_OK && path.ip.addr && path.gw.addr;
+    uint32_t fingerprint = cacheable ? derp_map_fingerprint(ml) : 0;
+    uint32_t epoch = __atomic_load_n(&ml->netcheck_epoch, __ATOMIC_ACQUIRE);
+    uint8_t uplink = __atomic_load_n(&ml->upstream_ifindex, __ATOMIC_ACQUIRE);
+    uint64_t now = ml_get_time_ms();
+    if (cacheable && ml->netcheck_best_region && fingerprint == ml->netcheck_fingerprint &&
+        epoch == ml->netcheck_saved_epoch && uplink == ml->netcheck_uplink_index &&
+        path.ip.addr == ml->netcheck_sta_ip && path.gw.addr == ml->netcheck_sta_gateway &&
+        now - ml->netcheck_at_ms < 30 * 60 * 1000ULL) return ml->netcheck_best_region;
+
+    ml->netcheck_best_region = 0;
+    memset(ml->derp_rtt_ms, 0, sizeof ml->derp_rtt_ms);
+    uint16_t measured = ml_netcheck_pick_best_derp(ml);
+    if (cacheable && measured) {
+        ml->netcheck_best_region = measured;
+        ml->netcheck_fingerprint = fingerprint;
+        ml->netcheck_saved_epoch = epoch;
+        ml->netcheck_uplink_index = uplink;
+        ml->netcheck_sta_ip = path.ip.addr;
+        ml->netcheck_sta_gateway = path.gw.addr;
+        ml->netcheck_at_ms = ml_get_time_ms();
+    }
+    return measured;
+}
+
 static bool parse_derp_map_from_response(microlink_t *ml, cJSON *map_json) {
     cJSON *derp_map = cJSON_GetObjectItem(map_json, "DERPMap");
     if (!derp_map) return false;
@@ -2714,7 +2770,7 @@ static bool parse_derp_map_from_response(microlink_t *ml, cJSON *map_json) {
      *       with near-identical latency, e.g. Frankfurt 100 ms vs
      *       Sao Paulo 86 ms with a 50 ms threshold = stay on FFM). */
     if (ml->derp_region_count > 0) {
-        uint16_t measured = ml_netcheck_pick_best_derp(ml);
+        uint16_t measured = select_measured_derp(ml);
         uint16_t cp = ml->derp_region_default;
         /* The comparison is against the region we are on NOW (or the configured
          * default before the first pick), not against the default every time:

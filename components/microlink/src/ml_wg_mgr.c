@@ -223,8 +223,16 @@ static inline bool disco_has_udp_path(const microlink_t *ml) {
     return (ml->disco_sock4 >= 0);
 }
 
+static bool disco_endpoint_usable(microlink_t *ml, uint32_t ip_hbo)
+{
+    ip_addr_t ip;
+    ip_addr_set_ip4_u32_val(ip, htonl(ip_hbo));
+    return wireguardif_endpoint_usable((struct netif *)ml->wg_netif, &ip);
+}
+
 static int disco_udp_sendto(microlink_t *ml, const uint8_t *data, size_t len,
                              uint32_t dest_ip_hbo, uint16_t dest_port) {
+    if (!dest_port || !disco_endpoint_usable(ml, dest_ip_hbo)) return -1;
 #ifdef CONFIG_ML_ZERO_COPY_WG
     if (ml->zc.pcb) {
         return (ml_zerocopy_send(ml, data, len, dest_ip_hbo, dest_port) == ESP_OK) ? len : -1;
@@ -1556,7 +1564,7 @@ static void process_disco_pong(microlink_t *ml, const ml_rx_packet_t *pkt,
             matched = true;
             break;
         }
-        if (!pkt->via_derp && pkt->src_ip != 0) {
+        if (!pkt->via_derp && pkt->src_port && disco_endpoint_usable(ml, pkt->src_ip)) {
             p->best_ip = pkt->src_ip;
             p->best_port = pkt->src_port;
             p->best_last_pong_ms = now;
@@ -1893,7 +1901,7 @@ static void process_disco_packet(microlink_t *ml, const ml_rx_packet_t *pkt) {
                               ((uint32_t)entry[14] << 8) |
                               (uint32_t)entry[15];
 
-                if (!burst_ok) continue;
+                if (!burst_ok || !disco_endpoint_usable(ml, ip)) continue;
 
                 /* Send DISCO ping to this endpoint */
                 if (disco_has_udp_path(ml)) {

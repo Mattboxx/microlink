@@ -492,7 +492,8 @@ static int poll_derp_read(microlink_t *ml, ml_derp_conn_t *c) {
     size_t payload_len = 0;
 
     if (len == 0) {
-        dispatch_derp_frame(ml, c, frame_type, src_key, NULL, 0);
+        if (frame_type != DERP_FRAME_RECV_PACKET)
+            dispatch_derp_frame(ml, c, frame_type, src_key, NULL, 0);
         return 1;
     }
 
@@ -532,7 +533,11 @@ static int poll_derp_read(microlink_t *ml, ml_derp_conn_t *c) {
     }
 
     /* For RecvPacket (0x05): first 32 bytes are sender's public key */
-    if (frame_type == DERP_FRAME_RECV_PACKET && len > 32) {
+    if (frame_type == DERP_FRAME_RECV_PACKET) {
+        if (len <= sizeof src_key) {
+            free(buf);
+            return 1;
+        }
         /* Shift the packet to the start of the same buffer: no second
          * allocation, copy and free per relayed packet. */
         memcpy(src_key, buf, 32);
@@ -858,7 +863,7 @@ void ml_derp_tx_task(void *arg) {
         /* INFO again (3.0.7-beta.6): the temporary 2026-05-27 WARN filled the
          * 16 KB warning ring in ~100 s and hid the warnings around a Tailnet
          * loss. Raise the SD/console level to INFO to see it. */
-        if (loop_start - last_heartbeat_ms > 2000) {
+        if (loop_start - last_heartbeat_ms > 60000) {
             ESP_LOGI(TAG, "HEARTBEAT: loop=%lu conn=%d rx=%lu tx=%lu stack_free=%lu",
                      (unsigned long)loop_count, ml->derp.connected,
                      (unsigned long)s_derp_frames_rx, (unsigned long)frames_tx,
@@ -869,7 +874,7 @@ void ml_derp_tx_task(void *arg) {
         /* ---- Periodic status logging (always, even when disconnected) ---- */
         {
             uint64_t now_ms = loop_start;
-            if (now_ms - last_status_ms > 10000) {
+            if (now_ms - last_status_ms > 60000) {
                 ESP_LOGI(TAG, "DERP status: connected=%d fd=%d rx=%lu tx=%lu loops=%lu",
                          ml->derp.connected, ml->derp.sockfd,
                          (unsigned long)s_derp_frames_rx, (unsigned long)frames_tx,

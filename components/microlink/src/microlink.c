@@ -880,6 +880,7 @@ esp_err_t microlink_rebind(microlink_t *ml) {
     if (ml->state == ML_STATE_IDLE) return ESP_ERR_INVALID_STATE;
 
     ESP_LOGI(TAG, "=== Rebind: forcing coord + DERP reconnect ===");
+    __atomic_add_fetch(&ml->netcheck_epoch, 1, __ATOMIC_RELEASE);
 
     /* Signal the coord task to reconnect. Its ML_CMD_FORCE_RECONNECT path
      * (COORD_RECONNECTING) tears down and re-runs the full

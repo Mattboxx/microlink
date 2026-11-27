@@ -177,7 +177,7 @@ bool wireguardif_is_wireguard_packet(const uint8_t *data, size_t len) {
 }
 
 
-static void update_peer_addr(struct wireguard_peer *peer, const ip_addr_t *addr, u16_t port, bool reply_via_relay) {
+static void update_peer_addr(struct netif *netif, struct wireguard_peer *peer, const ip_addr_t *addr, u16_t port, bool reply_via_relay) {
 	/* Called only after authentication. Relay RX is not proof that a saved
 	 * direct endpoint still works. Preserve a recently authenticated direct
 	 * path, otherwise reply through the relay that delivered this packet.
@@ -190,9 +190,14 @@ static void update_peer_addr(struct wireguard_peer *peer, const ip_addr_t *addr,
 		}
 		return;
 	}
+	/* Established traffic only refreshes the timestamp. Revalidate an address
+	 * on migration; newly published host routes retire conflicting endpoints. */
+	bool same_address = ip_addr_cmp(&peer->ip, addr);
+	if (!port || (!same_address && !wireguardif_endpoint_usable(netif, addr))) return;
 	peer->last_direct_rx = now;
+	if (same_address && peer->port == port) return;
 	WG_DEBUG("[WG] update_peer_addr: %s:%u\n", ipaddr_ntoa(addr), port);
-	peer->ip = *addr;
+	if (!same_address) peer->ip = *addr;
 	peer->port = port;
 }
 
@@ -231,6 +236,66 @@ bool wireguardif_has_host_route(struct netif *netif, const ip4_addr_t *ip) {
 		}
 	}
 	return false;
+}
+
+/* Based on Csontikka MicroLink's endpoint admission check. Match actual
+ * tunnel host routes so physical uplinks can still use carrier NAT space. */
+bool wireguardif_endpoint_usable(struct netif *netif, const ip_addr_t *addr) {
+	if (!addr) return false;
+	if (IP_IS_V4(addr)) {
+		const ip4_addr_t *ip = ip_2_ip4(addr);
+		uint32_t a = PP_NTOHL(ip4_addr_get_u32(ip));
+		if ((a >> 24) == 0 || (a >> 24) == 127 || (a >> 28) >= 14 ||
+		    (a & 0xffff0000u) == 0xa9fe0000u) return false;
+		return !netif || (!ip4_addr_cmp(netif_ip4_addr(netif), ip) &&
+		                 !wireguardif_has_host_route(netif, ip));
+	}
+#if LWIP_IPV6
+	if (IP_IS_V6(addr)) {
+		const ip6_addr_t *ip = ip_2_ip6(addr);
+		uint32_t hi = PP_NTOHL(ip->addr[0]);
+		uint32_t mid = PP_NTOHL(ip->addr[1]);
+		return !ip6_addr_isany(ip) && !ip6_addr_isloopback(ip) &&
+		       !ip6_addr_islinklocal(ip) && !ip6_addr_ismulticast(ip) &&
+		       !ip6_addr_isipv4mappedipv6(ip) &&
+		       !(hi == 0xfd7a115cu && (mid >> 16) == 0xa1e0u);
+	}
+#endif
+	return false;
+}
+
+/* Runs when a new host route is published, outside the packet fast path. */
+static void retire_endpoint_for_host_route(struct wireguard_device *device, const ip_addr_t *ip,
+					   const ip_addr_t *mask) {
+	if (!IP_IS_V4(ip) || !IP_IS_V4(mask) ||
+	    ip4_addr_get_u32(ip_2_ip4(mask)) != IPADDR_BROADCAST) return;
+	for (int i = 0; i < WIREGUARD_MAX_PEERS; i++) {
+		struct wireguard_peer *peer = &device->peers[i];
+		if (!peer->valid) continue;
+		if (ip_addr_cmp(&peer->connect_ip, ip)) {
+			ip_addr_set_any(false, &peer->connect_ip);
+			peer->connect_port = 0;
+		}
+		if (ip_addr_cmp(&peer->ip, ip)) {
+			ip_addr_set_any(false, &peer->ip);
+			peer->port = 0;
+			peer->last_direct_rx = 0;
+		}
+	}
+}
+
+static void mark_link_up(void *netif) { netif_set_link_up(netif); }
+static void mark_link_down(void *netif) { netif_set_link_down(netif); }
+
+static void wireguardif_mark_link(struct netif *netif, bool up) {
+	if ((netif_is_link_up(netif) != 0) == up) return;
+	if (sys_thread_tcpip(LWIP_CORE_LOCK_QUERY_HOLDER)) {
+		if (up) mark_link_up(netif); else mark_link_down(netif);
+	} else {
+		/* Manager posting and synchronous teardown share the FIFO mailbox.
+		 * No direct cross-task flag mutation if the queue is full. */
+		(void)tcpip_try_callback(up ? mark_link_up : mark_link_down, netif);
+	}
 }
 
 static struct wireguard_peer *peer_lookup_by_allowed_ip(struct wireguard_device *device, const ip_addr_t *ipaddr) {
@@ -674,7 +739,7 @@ static void wireguardif_process_response_message(struct wireguard_device *device
 		ESP_LOGI(TAG, "[WG] *** HANDSHAKE COMPLETE! wg_idx=%u path=%s ***",
 		       wg_idx, ip_addr_isany(addr) ? "DERP" : "direct");
 		// Update the peer location
-		update_peer_addr(peer, addr, port, false);
+	update_peer_addr(device->netif, peer, addr, port, false);
 
 		peer->handshake_attempts = 0;  // session up, reset retry counter
 		peer->last_data_tx = 0;        // heard from the peer
@@ -683,7 +748,7 @@ static void wireguardif_process_response_message(struct wireguard_device *device
 		wireguardif_send_keepalive(device, peer);
 
 		// Set the IF-UP flag on netif
-		netif_set_link_up(device->netif);
+		wireguardif_mark_link(device->netif, true);
 		ESP_LOGI(TAG, "[WG] *** WIREGUARD SESSION ESTABLISHED wg_idx=%u ***", wg_idx);
 	} else {
 		// Packet bad
@@ -709,6 +774,7 @@ static bool peer_add_ip(struct wireguard_device *device, int slot, ip_addr_t ip,
 			allowed->ip = ip;
 			allowed->mask = mask;
 			__atomic_store_n(&allowed->valid, true, __ATOMIC_RELEASE);
+			retire_endpoint_for_host_route(device, &ip, &mask);
 			return true;
 		}
 	}
@@ -726,6 +792,7 @@ static bool peer_add_ip(struct wireguard_device *device, int slot, ip_addr_t ip,
 	allowed->mask = mask;
 	allowed->valid = true;
 	__atomic_store_n(&device->extra_count[slot], (uint8_t)(n + 1), __ATOMIC_RELEASE);
+	retire_endpoint_for_host_route(device, &ip, &mask);
 	return true;
 }
 
@@ -773,7 +840,7 @@ static void wireguardif_process_data_message(struct wireguard_device *device, st
 					/* A real relay-delivered request needs its reply on the same
 					 * usable path immediately, even with one-way direct traffic.
 					 * Empty relay keepalives alone need not demote healthy UDP. */
-					update_peer_addr(peer, addr, port, pbuf->tot_len > 0);
+					update_peer_addr(device->netif, peer, addr, port, pbuf->tot_len > 0);
 
 					now = wireguard_sys_now();
 					keypair->last_rx = now;
@@ -789,7 +856,7 @@ static void wireguardif_process_data_message(struct wireguard_device *device, st
 					}
 
 					// Make sure that link is reported as up
-					netif_set_link_up(device->netif);
+					wireguardif_mark_link(device->netif, true);
 
 					if (pbuf->tot_len > 0) {
 						//4a. Once the packet payload is decrypted, the interface has a plaintext packet. If this is not an IP packet, it is dropped.
@@ -1150,7 +1217,7 @@ void wireguardif_network_rx(void *arg, struct udp_pcb *pcb, struct pbuf *p, cons
 				if (peer) {
 					ESP_LOGI(TAG, "[WG_RX] Initiation processed OK, sending response");
 					// Update the peer location
-					update_peer_addr(peer, addr, port, false);
+					update_peer_addr(device->netif, peer, addr, port, false);
 
 					// If initiation arrived via DERP (addr=0.0.0.0), send response
 					// via DERP too by temporarily clearing the peer endpoint.
@@ -1216,14 +1283,8 @@ void wireguardif_network_rx(void *arg, struct udp_pcb *pcb, struct pbuf *p, cons
 		case MESSAGE_COOKIE_REPLY:
 			msg_cookie = (struct message_cookie_reply *)data;
 			peer = peer_lookup_by_handshake(device, msg_cookie->receiver);
-			if (peer) {
-				if (wireguard_process_cookie_message(device, peer, msg_cookie)) {
-					// Update the peer location
-					update_peer_addr(peer, addr, port, false);
-
-					// Don't send anything out - we stay quiet until the next initiation message
-				}
-			}
+			/* A cookie can prepare the next handshake but proves no path. */
+			if (peer) (void)wireguard_process_cookie_message(device, peer, msg_cookie);
 			break;
 
 		case MESSAGE_TRANSPORT_DATA:
@@ -1410,6 +1471,7 @@ void wireguardif_free(struct netif *netif) {
 }
 
 err_t wireguardif_update_endpoint(struct netif *netif, u8_t peer_index, const ip_addr_t *ip, u16_t port) {
+	if (!ip || (!ip_addr_isany(ip) && (!port || !wireguardif_endpoint_usable(netif, ip)))) return ERR_ARG;
 	struct wireguard_peer *peer;
 	err_t result = wireguardif_lookup_peer(netif, peer_index, &peer);
 	if (result == ERR_OK) {
@@ -1465,8 +1527,10 @@ err_t wireguardif_add_peer(struct netif *netif, struct wireguardif_peer *p, u8_t
 
 				if (wireguard_peer_init(device, peer, public_key, p->preshared_key)) {
 
-					peer->connect_ip = p->endpoint_ip;
-					peer->connect_port = p->endport_port;
+					if (p->endport_port && wireguardif_endpoint_usable(netif, &p->endpoint_ip)) {
+						peer->connect_ip = p->endpoint_ip;
+						peer->connect_port = p->endport_port;
+					}
 					peer->ip = peer->connect_ip;
 					peer->port = peer->connect_port;
 					if (p->keep_alive == WIREGUARDIF_KEEPALIVE_DEFAULT) {
@@ -1629,7 +1693,7 @@ static void wireguardif_tmr(void *arg) {
 
 	if (!link_up) {
 		// Clear the IF-UP flag on netif
-		netif_set_link_down(device->netif);
+		wireguardif_mark_link(device->netif, false);
 	}
 }
 
@@ -1701,9 +1765,8 @@ void wireguardif_periodic(struct netif *netif) {
 			}
 		}
 	}
-	if (!link_up) {
-		netif_set_link_down(device->netif);
-	}
+	/* Reconcile both transitions, including a refused callback enqueue. */
+	wireguardif_mark_link(device->netif, link_up);
 }
 
 err_t wireguardif_init(struct netif *netif) {

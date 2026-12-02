@@ -143,7 +143,11 @@ static struct pbuf *fragment_collect(const struct pbuf *packet,fragment_view *v,
     if(!v->start)s->first=true;
     if(!v->more){s->last=true;s->total=end;}
     if(s->first&&s->last&&s->received==s->total){
-        struct pbuf *result=pbuf_alloc(PBUF_RAW,(uint16_t)(s->hlen+s->total),PBUF_RAM);
+        /* A completed packet can be routed to Ethernet/Wi-Fi. Unlike local
+         * UDP delivery, that path prepends its link header to this pbuf.
+         * PBUF_RAW has no headroom and ethernet_output fails with ERR_BUF.
+         * Reserve only link headroom; original IP/transport bytes stay intact. */
+        struct pbuf *result=pbuf_alloc(PBUF_LINK,(uint16_t)(s->hlen+s->total),PBUF_RAM);
         if(!result)goto discard;
         if(v->family==4){unsigned n=s->hlen+s->total;s->header[2]=(uint8_t)(n>>8);s->header[3]=(uint8_t)n;
             uint16_t checksum=rchecksum(s->header,20);s->header[10]=(uint8_t)(checksum>>8);s->header[11]=(uint8_t)checksum;

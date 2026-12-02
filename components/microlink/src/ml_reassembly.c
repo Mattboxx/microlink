@@ -36,7 +36,9 @@ typedef struct {
     uint8_t payload[RMAX],seen[RMAX/8];
 } reassembly_slot;
 static reassembly_slot *rpools[2];
-static unsigned rbusy;
+/* RX and TX run on different workers and own independent pools.
+ * A busy TX collector must not discard an otherwise valid RX fragment. */
+static unsigned rbusy[2];
 static unsigned r16(const uint8_t *p){return ((unsigned)p[0]<<8)|p[1];}
 static uint16_t rchecksum(const uint8_t *p,unsigned n){
     unsigned sum=0;for(unsigned i=0;i+1<n;i+=2)sum+=r16(p+i);
@@ -97,16 +99,21 @@ static bool fragment_authority(fragment_view *v,const uint8_t key[32],bool tx){
              :ml_policy_fragment_epoch(v->src,v->dst,v->family,key,&v->epoch);
 }
 void ml_reassembly_clear(void){
-    if(__atomic_exchange_n(&rbusy,1,__ATOMIC_ACQUIRE))return;
-    for(unsigned d=0;d<2;d++)if(rpools[d])memset(rpools[d],0,RSLOTS*sizeof *rpools[d]);
-    __atomic_store_n(&rbusy,0,__ATOMIC_RELEASE);
+    for(unsigned d=0;d<2;d++) {
+        /* Best effort, never wait on a packet worker. Current policy epochs
+         * still reject stale state if that direction is presently busy. */
+        if(__atomic_exchange_n(&rbusy[d],1,__ATOMIC_ACQUIRE))continue;
+        if(rpools[d])memset(rpools[d],0,RSLOTS*sizeof *rpools[d]);
+        __atomic_store_n(&rbusy[d],0,__ATOMIC_RELEASE);
+    }
 }
 /* Caller keeps its pbuf. Every retained byte is copied into owned PSRAM.
  * RX and TX have separate bounded capacity. A failed TX discards its batch. */
 static struct pbuf *fragment_collect(const struct pbuf *packet,fragment_view *v,const uint8_t key[32],bool tx,bool success){
     if(!fragment_authority(v,key,tx))return NULL;
-    if(__atomic_exchange_n(&rbusy,1,__ATOMIC_ACQUIRE))return NULL;
-    reassembly_slot **pool=&rpools[tx?1:0];
+    unsigned direction=tx?1:0;
+    if(__atomic_exchange_n(&rbusy[direction],1,__ATOMIC_ACQUIRE))return NULL;
+    reassembly_slot **pool=&rpools[direction];
     if(!*pool){
         if(!success)goto unlock;
         *pool=RALLOC(RSLOTS*sizeof **pool);if(!*pool)goto unlock;
@@ -143,14 +150,14 @@ static struct pbuf *fragment_collect(const struct pbuf *packet,fragment_view *v,
         }else{unsigned payload=s->hlen-40+s->total;s->header[4]=(uint8_t)(payload>>8);s->header[5]=(uint8_t)payload;}
         memcpy(result->payload,s->header,s->hlen);memcpy((uint8_t*)result->payload+s->hlen,s->payload,s->total);
         uint32_t old_epoch=v->epoch;bool current=fragment_authority(v,key,tx)&&v->epoch==old_epoch;
-        memset(s,0,sizeof *s);__atomic_store_n(&rbusy,0,__ATOMIC_RELEASE);
+        memset(s,0,sizeof *s);__atomic_store_n(&rbusy[direction],0,__ATOMIC_RELEASE);
         if(!current){pbuf_free(result);return NULL;}return result;
     }
     goto unlock;
 discard:
     memset(s,0,sizeof *s);
 unlock:
-    __atomic_store_n(&rbusy,0,__ATOMIC_RELEASE);return NULL;
+    __atomic_store_n(&rbusy[direction],0,__ATOMIC_RELEASE);return NULL;
 }
 struct pbuf *ml_reassemble_rx(struct pbuf *packet,const uint8_t key[32]){
     fragment_view v;int kind=fragment_parse(packet,&v);

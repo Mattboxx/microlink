@@ -26,9 +26,11 @@ for the original authors and the bundled WireGuard and X25519 notices.
   does not discard an otherwise valid incoming fragment. Policy epochs,
   peer/source validation and final receive authorization remain mandatory.
 
-The gateway pins an exact MicroLink commit. The default `mattboxx` branch
-serves the ESP-IDF 5.5 integration. The [ESP-IDF 6.1 branch](https://github.com/Mattboxx/microlink/tree/fix/esp-idf-6.1)
-is used by the gateway's ESP-IDF 6.1 firmware. Standalone examples and the hardware
+The gateway pins an exact MicroLink commit; that gitlink is authoritative.
+The current reviewed ESP-IDF 6.1 updates are on
+[`fix/reassembly-direction-isolation`](https://github.com/Mattboxx/microlink/tree/fix/reassembly-direction-isolation).
+The default `mattboxx` branch is the older ESP-IDF 5.5 integration; do not replace
+a gateway's pinned source with a branch tip. Standalone examples and hardware
 notes below come from upstream and have their own validation scope.
 
 ## License

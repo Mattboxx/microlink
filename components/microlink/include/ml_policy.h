@@ -12,6 +12,9 @@ typedef struct {
      * bounded mode); stale_ms is how long ago the loss happened. */
     bool control_stale;
     uint32_t stale_ms;
+    /* Since boot, saturating, non-identifying; no extra per-flow state. */
+    uint32_t rx_denied[5]; /* malformed, authority, peer source, local destination, rule */
+    uint32_t tx_denied;
     int64_t self_expires;   /* own node key expiry from the map (unix s), 0 = never/unknown */
 } ml_policy_status_t;
 

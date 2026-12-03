@@ -111,6 +111,9 @@ typedef struct {
     bool retired;
 } policy;
 static policy *current;
+/* Updated under policy_lock, including concurrent RX/TX readers. */
+static uint32_t s_rx_denied[5], s_tx_denied;
+static void count_denied(uint32_t *n) { if (*n != UINT32_MAX) (*n)++; }
 static uint32_t epoch;
 static bool suspended;
 /* Set before a MapRequest whose first response is the complete map (not
@@ -952,7 +955,9 @@ bool ml_policy_authority_active(void) {
 }
 void ml_policy_get_status(ml_policy_status_t *out) {
     if(!out)return;
-    memset(out,0,sizeof *out);policy *p=acquire();
+    memset(out,0,sizeof *out);
+    LOCK();memcpy(out->rx_denied,s_rx_denied,sizeof s_rx_denied);out->tx_denied=s_tx_denied;UNLOCK();
+    policy *p=acquire();
     if(!p)return;
     out->authority_ready=ready(p);out->peer_authority=p->peers_known;out->self_expires=(int64_t)p->expires;
     out->filter_authority=p->filters_known;out->self_authority=p->local_known;
@@ -1082,24 +1087,29 @@ static bool related_error(policy *p,const struct pbuf *packet,const tuple *outer
     UNLOCK();return ok;
 }
 bool ml_policy_rx(const struct pbuf *packet,const uint8_t key[32]) {
-    tuple t; if (!key || !decode(packet,&t)) return false;
-    policy *p=acquire(); bool ok=false;
-    if (!ready(p)||!peer_owns(p,key,t.src,t.family)) goto done;
-    if (!local_owns(p,t.dst,t.family)) goto done;
+    tuple t;
+    if (!key || !decode(packet,&t)) {LOCK();count_denied(&s_rx_denied[0]);UNLOCK();return false;}
+    policy *p=acquire(); bool ok=false;unsigned reason=1;
+    if (!ready(p)) goto done;
+    reason=2;if (!peer_owns(p,key,t.src,t.family)) goto done;
+    reason=3;if (!local_owns(p,t.dst,t.family)) goto done;
+    reason=4;
     if (error_tuple(&t)) {ok=related_error(p,packet,&t,key,true);goto done;}
     if (flow_allowed(p,&t,key,true)) {ok=true;goto done;}
     ok=rule_allowed(p,&t,key);
 done:
     /* A concurrently revoked snapshot cannot grant a new packet. Admission is
      * linearized here, BEFORE translation/queueing, not at socket delivery. */
-    LOCK(); ok=ok && current==p && !blocked(); UNLOCK();
-    release(p); return ok;
+    LOCK();
+    if (ok && (current!=p || blocked())) {ok=false;reason=1;}
+    if (!ok) count_denied(&s_rx_denied[reason]);
+    UNLOCK();release(p);return ok;
 }
 bool ml_policy_tx(const struct pbuf *packet,const uint8_t key[32]) {
     tuple t; if (!key || !decode(packet,&t)) return false;
     policy *p=acquire(); bool ok=ready(p) && peer_owns(p,key,t.dst,t.family);
     if (ok && error_tuple(&t)) ok=related_error(p,packet,&t,key,false);
-    LOCK();ok=ok && current==p && !blocked();UNLOCK();release(p);return ok;
+    LOCK();ok=ok && current==p && !blocked();if(!ok)count_denied(&s_tx_denied);UNLOCK();release(p);return ok;
 }
 void ml_policy_sent(const struct pbuf *packet,const uint8_t key[32]) {
     ml_policy_sent_epoch(packet,key,0);

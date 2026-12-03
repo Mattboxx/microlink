@@ -1186,7 +1186,6 @@ static esp_err_t derp_connect_once(microlink_t *ml) {
                     ml->derp_regions[i].nodes[j].hostname[0]) {
                     derp_host = ml->derp_regions[i].nodes[j].hostname;
                     derp_node = &ml->derp_regions[i].nodes[j];
-                    derp_node = &ml->derp_regions[i].nodes[j];
                     if (ml->derp_regions[i].nodes[j].derp_port > 0) {
                         derp_port = ml->derp_regions[i].nodes[j].derp_port;
                     }

@@ -1178,19 +1178,35 @@ static esp_err_t derp_connect_once(microlink_t *ml) {
      * public fallback would connect us to infrastructure none of our peers
      * use, so pick the map's first usable region instead and make it home
      * (peers on such tailnets live in that region too). */
-    if (!region_in_map && ml->derp_region_count > 0) {
+    for (int pass = 0; pass < 2 && !region_in_map && ml->derp_region_count > 0; pass++) {
         for (int i = 0; i < ml->derp_region_count && !region_in_map; i++) {
+            if (pass == 0 && ml->derp_regions[i].avoid) continue;
             for (int j = 0; j < ml->derp_regions[i].node_count; j++) {
                 if (!ml->derp_regions[i].nodes[j].stun_only &&
                     ml->derp_regions[i].nodes[j].hostname[0]) {
                     derp_host = ml->derp_regions[i].nodes[j].hostname;
                     derp_node = &ml->derp_regions[i].nodes[j];
+                    derp_node = &ml->derp_regions[i].nodes[j];
                     if (ml->derp_regions[i].nodes[j].derp_port > 0) {
                         derp_port = ml->derp_regions[i].nodes[j].derp_port;
                     }
-                    ESP_LOGW(TAG, "Home DERP region %u not in DERPMap — using region %u (%s)",
-                             ml->derp_home_region, ml->derp_regions[i].region_id, derp_host);
+                    /* A warning when the user asked for this region; with the
+                     * built-in default (every self-hosted tailnet without
+                     * that region) it is the expected outcome. */
+                    if (ml->config.preferred_derp_region) {
+                        ESP_LOGW(TAG, "Home DERP region %u not in DERPMap — using region %u (%s)",
+                                 ml->derp_home_region, ml->derp_regions[i].region_id, derp_host);
+                    } else {
+                        ESP_LOGI(TAG, "Home DERP region %u%s not in DERPMap — using region %u (%s)",
+                                 ml->derp_home_region,
+                                 ml->derp_home_region == ML_DERP_REGION ? " (built-in default)" : "",
+                                 ml->derp_regions[i].region_id, derp_host);
+                    }
                     ml->derp_home_region = ml->derp_regions[i].region_id;
+                    /* Peers look the node up in the region it announces: send
+                     * the new one with the next Hostinfo instead of waiting
+                     * for an endpoint change to carry it. */
+                    ml->netinfo_dirty = true;
                     region_in_map = true;
                     break;
                 }

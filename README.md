@@ -18,6 +18,10 @@ for the original authors and the bundled WireGuard and X25519 notices.
 - ESP32-S3 WireGuard cryptography optimizations, with device-checked Xtensa
   and vector routines for ChaCha20, Poly1305 and X25519.
 - Gateway diagnostics for control-plane timing and relay state.
+- DERP home-region selection adapted from Csontikka v0.1.42/v0.1.43
+  (upstream commit `95bbcf81667c`): first valid closest-region choice,
+  configured defaults and Avoid/STUN-only changes; existing path-aware
+  cache and bounded probing are retained.
 - Independent, nonblocking RX/TX fragment collectors: a transmit observation
   does not discard an otherwise valid incoming fragment. Policy epochs,
   peer/source validation and final receive authorization remain mandatory.

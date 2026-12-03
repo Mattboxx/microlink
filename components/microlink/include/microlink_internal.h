@@ -714,6 +714,7 @@ struct microlink_s {
     uint32_t netcheck_saved_epoch;
     uint32_t netcheck_sta_ip;
     uint32_t netcheck_sta_gateway;
+    bool netcheck_home_picked; /* First valid pick is not held to later-switch hysteresis. */
     uint16_t netcheck_best_region;
     uint8_t netcheck_uplink_index;
     bool netinfo_dirty;            /* derp_home_region changed since the last Hostinfo the control plane saw */
@@ -872,6 +873,14 @@ esp_err_t ml_stun_send_probe_ipv6(microlink_t *ml, const uint8_t *server_ip6, ui
  * a STUN binding request in parallel, measures RTT, returns the
  * region_id with the lowest RTT. Returns 0 if nothing responded. */
 uint16_t ml_netcheck_pick_best_derp(microlink_t *ml);
+bool ml_netcheck_region_can_be_home(const ml_derp_region_t *region);
+static inline bool ml_netcheck_keep_current(uint16_t cur_rtt_ms, uint16_t best_rtt_ms,
+                                            bool cur_reachable, uint32_t min_gain_ms) {
+    if (!cur_reachable) return false;
+    if ((int64_t)cur_rtt_ms - (int64_t)best_rtt_ms < (int64_t)min_gain_ms) return true;
+    if ((uint32_t)best_rtt_ms * 3 > (uint32_t)cur_rtt_ms * 2) return true;
+    return false;
+}
 bool ml_stun_parse_response(const uint8_t *data, size_t len,
                              uint32_t *out_ip, uint16_t *out_port);
 bool ml_stun_parse_response_ipv6(const uint8_t *data, size_t len,

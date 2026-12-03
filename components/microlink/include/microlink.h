@@ -76,9 +76,9 @@ typedef struct {
     /* Netcheck override policy.
      *   netcheck_override_enabled = false → always trust the configured
      *     default region, even when netcheck measured a faster one.
-     *   netcheck_override_threshold_ms = N → only switch to the measured
-     *     region when its RTT is at least N ms lower than the default
-     *     region's RTT. Avoids ping-ponging on small RTT differences. */
+     *   First valid measurement chooses the fastest usable region.
+     *   Later switches require N ms and one-third RTT improvement, unless
+     *   the current region is missing, unusable or unreachable. */
     bool netcheck_override_enabled;
     uint32_t netcheck_override_threshold_ms;
 

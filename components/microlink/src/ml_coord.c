@@ -2628,7 +2628,7 @@ static uint16_t select_measured_derp(microlink_t *ml)
 {
     /* A single dialable region needs no comparison. Do not choose a
      * STUN-only region as the home relay. */
-    if (ml->derp_region_count == 1) {
+    if (ml->derp_region_count == 1 && !ml->derp_regions[0].avoid) {
         const ml_derp_region_t *region = &ml->derp_regions[0];
         for (int i = 0; i < region->node_count; i++) {
             if (!region->nodes[i].stun_only && region->nodes[i].hostname[0]) {
@@ -2772,29 +2772,62 @@ static bool parse_derp_map_from_response(microlink_t *ml, cJSON *map_json) {
     if (ml->derp_region_count > 0) {
         uint16_t measured = select_measured_derp(ml);
         uint16_t cp = ml->derp_region_default;
-        /* The comparison is against the region we are on NOW (or the configured
-         * default before the first pick), not against the default every time:
-         * the netcheck runs on every netmap fetch, and two regions that both
-         * beat the default by more than the threshold used to be picked
-         * alternately from run to run, each pick a relay reconnect. */
+        /* The region we are on NOW: what this run picked, else what an earlier
+         * boot had announced (the control plane's HomeDERP echo), else the
+         * configured default. */
         uint16_t cur = ml->derp_home_region ? ml->derp_home_region : cp;
 
         if (!ml->config.netcheck_override_enabled) {
-            ESP_LOGI(TAG, "Netcheck override disabled by config — using control-plane DERP %u", cp);
+            ESP_LOGI(TAG, "Netcheck override disabled by config — home DERP stays %u (%s)", cur,
+                     ml->config.preferred_derp_region ? "set in config" : "built-in default");
         } else if (measured > 0 && measured != cur) {
             /* Look up RTTs from ml->derp_rtt_ms (aligned with derp_regions[]). */
             uint16_t measured_rtt = 0, cur_rtt = 0;
+            bool cur_in_map = false, cur_usable = true;
             for (int r = 0; r < ml->derp_region_count; r++) {
                 if (ml->derp_regions[r].region_id == measured) measured_rtt = ml->derp_rtt_ms[r];
-                if (ml->derp_regions[r].region_id == cur) cur_rtt = ml->derp_rtt_ms[r];
+                if (ml->derp_regions[r].region_id == cur) {
+                    cur_rtt = ml->derp_rtt_ms[r];
+                    cur_in_map = true;
+                    cur_usable = ml_netcheck_region_can_be_home(&ml->derp_regions[r]);
+                }
             }
-            bool cur_has_rtt = (cur != 0 && cur_rtt > 0);
-            int32_t improvement = cur_has_rtt ? (int32_t)cur_rtt - (int32_t)measured_rtt : INT32_MAX;
-            int32_t thresh = (int32_t)ml->config.netcheck_override_threshold_ms;
-            if (improvement >= thresh) {
-                ESP_LOGI(TAG, "Netcheck override: %u (%ums) -> %u (%ums), improvement %ldms >= %ldms threshold",
-                         cur, cur_rtt, measured, measured_rtt, (long)improvement, (long)thresh);
+            /* The rule of the reference client (net/netcheck,
+             * addReportHistoryAndSetPreferredDERP). The first pick takes the
+             * fastest region as it is: `cur` is then only the configured
+             * default or what an earlier boot had announced, nothing this
+             * run chose. Held to the threshold as well, a device stayed on
+             * the default for good whenever its closest region was less
+             * than the threshold faster (New York against the Frankfurt
+             * default from the US east coast), and the HomeDERP echo kept it
+             * there across reboots. After the first pick the region in use
+             * is sticky, see ml_netcheck_keep_current(). */
+            bool first_pick = !ml->netcheck_home_picked;
+            /* A region the control plane has dropped from the map is gone even
+             * while the old relay connection is still open: peers can no longer
+             * look it up, so it must not hold the home region.
+             * The same goes for one that may no longer be a home region -
+             * the control plane now marks it Avoid, or its nodes have become
+             * STUN-only: the sweep no longer offers it, and being the region
+             * in use must not keep it either. */
+            bool cur_reachable = cur_in_map && cur_usable && (cur_rtt > 0 || ml->derp.connected);
+            uint32_t min_gain = ml->config.netcheck_override_threshold_ms;
+            if (first_pick || !ml_netcheck_keep_current(cur_rtt, measured_rtt, cur_reachable, min_gain)) {
+                if (first_pick) {
+                    ESP_LOGI(TAG, "Netcheck override: first pick, home DERP %u (%ums) -> %u (%ums), the fastest region",
+                             cur, cur_rtt, measured, measured_rtt);
+                } else if (!cur_usable) {
+                    ESP_LOGI(TAG, "Netcheck override: home DERP %u may no longer be a home region (marked Avoid, or no relay node) -> %u (%ums)",
+                             cur, measured, measured_rtt);
+                } else if (!cur_reachable) {
+                    ESP_LOGI(TAG, "Netcheck override: home DERP %u did not answer -> %u (%ums)",
+                             cur, measured, measured_rtt);
+                } else {
+                    ESP_LOGI(TAG, "Netcheck override: home DERP %u (%ums) -> %u (%ums), at least %lums and a third faster",
+                             cur, cur_rtt, measured, measured_rtt, (unsigned long)min_gain);
+                }
                 ml->derp_home_region = measured;
+                ml->netcheck_home_picked = true;
                 /* The control plane learns the new home with the next Hostinfo
                  * (endpoint update), and the relay connection follows: the
                  * home relay is where peers send to us, so sitting on the old
@@ -2805,11 +2838,12 @@ static bool parse_derp_map_from_response(microlink_t *ml, cJSON *map_json) {
                     xEventGroupSetBits(ml->events, ML_EVT_DERP_RECONNECT);
                 }
             } else {
-                ESP_LOGI(TAG, "Netcheck found %u (%ums) faster than current %u (%ums) but improvement %ldms < %ldms threshold — staying",
-                         measured, measured_rtt, cur, cur_rtt, (long)improvement, (long)thresh);
+                ESP_LOGI(TAG, "Netcheck found %u (%ums) faster than home DERP %u (%ums), but not by %lums and a third — staying",
+                         measured, measured_rtt, cur, cur_rtt, (unsigned long)min_gain);
             }
         } else if (measured > 0 && measured == cur) {
             ml->derp_home_region = measured;
+            ml->netcheck_home_picked = true;
         }
     }
 

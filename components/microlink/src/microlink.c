@@ -321,6 +321,9 @@ microlink_t *microlink_init(const microlink_config_t *config) {
                               ? ml->config.preferred_derp_region
                               : ML_DERP_REGION;
 
+    /* Csontikka v0.1.42: honor configured defaults before the first map echo. */
+    if (ml->config.preferred_derp_region || !ml->config.netcheck_override_enabled)
+        ml->derp_home_region = ml->derp_region_default;
     ml->state = ML_STATE_IDLE;
     ml->register_user_id = -1;        /* "no RegisterResponse yet" */
     ml->register_user_name[0] = '\0';

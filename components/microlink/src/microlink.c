@@ -22,6 +22,10 @@
 #include <time.h>
 #include "lwip/sockets.h"
 #include "wireguard-platform.h"
+#include "wireguard.h"
+#include "wireguardif.h"
+
+uint16_t ml_ctrl_capver = ML_CTRL_PROTOCOL_VER_BASE;
 
 #ifdef CONFIG_ML_ENABLE_CELLULAR
 #include "ml_cellular.h"
@@ -314,6 +318,11 @@ microlink_t *microlink_init(const microlink_config_t *config) {
     if (ml->config.max_peers == 0) ml->config.max_peers = ML_MAX_PEERS;
     if (ml->config.max_peers > ML_MAX_PEERS) ml->config.max_peers = ML_MAX_PEERS;
     ml->config.enable_derp = true;  /* Always need DERP for relay */
+    /* Hybrid handshake: only in an image built with it (never advertise a
+     * capability the WireGuard layer cannot honour). */
+    ml->config.pq_handshake = ml->config.pq_handshake && WIREGUARD_HYBRID;
+    ml_ctrl_capver = ml->config.pq_handshake ? ML_CTRL_PROTOCOL_VER_PQ : ML_CTRL_PROTOCOL_VER_BASE;
+    wireguard_hybrid_accept(ml->config.pq_handshake);
 
     /* Seed derp_region_default from config so MapRequest.PreferredDERP and
      * the GUI marker have a value before the first MapResponse arrives. */
@@ -936,6 +945,9 @@ esp_err_t microlink_get_peer_info(const microlink_t *ml, int index, microlink_pe
     info->direct_path = p->has_direct_path;
     info->is_exit_node = p->is_exit_node;
     info->derp_region = p->derp_region;
+    info->pq_handshake = p->hybrid;
+    info->pq_session = p->hybrid && p->wg_peer_index >= 0 && ml->wg_netif &&
+                       wireguardif_peer_session_hybrid((struct netif *)ml->wg_netif, (u8_t)p->wg_peer_index);
     info->subnet_route_count = p->subnet_route_count;
     if (info->subnet_route_count > MICROLINK_MAX_PEER_ROUTES) {
         info->subnet_route_count = MICROLINK_MAX_PEER_ROUTES;

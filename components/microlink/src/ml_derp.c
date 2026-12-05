@@ -616,9 +616,12 @@ esp_err_t ml_derp_queue_send(microlink_t *ml, const uint8_t *dest_key,
  * closes it after 60 s idle. Here a peer the home relay reported missing is
  * noted as away for a while; its packets go over an auxiliary connection to
  * its home region (up to ML_DERP_AUX_N regions at once), opened on demand by
- * the writer task and read by the reader task. Peers on our own region are
- * unaffected, and nothing is opened unless the home relay reported a peer
- * missing.
+ * the writer task and read by the reader task. With ML_DERP_AUX_BY_REGION a
+ * peer whose netmap home region is another one takes that route at once, as
+ * the reference client does: the relay reports a missing peer only for a
+ * disco packet, and drops a WireGuard handshake silently. Peers on our own
+ * region or of unknown region are unaffected, and nothing is opened unless
+ * a packet goes to a peer homed elsewhere.
  * ========================================================================== */
 #if ML_DERP_AUX
 
@@ -655,7 +658,7 @@ static void derp_away_note(const uint8_t *key, uint64_t now)
     s_away_any = true;
 }
 
-static bool derp_away(const uint8_t *key, uint64_t now)
+static inline bool derp_away(const uint8_t *key, uint64_t now)
 {
     bool away = false;
     if (!s_away_any) return false;
@@ -687,8 +690,9 @@ static int derp_route_pick(uint16_t region, uint16_t home, int slots, const bool
     return pick;   /* -1: every relay busy with another region */
 }
 
-/* A peer's home region from the peer table (0 = unknown). Only for away
- * peers, so the hot path never scans it. */
+/* A peer's home region from the peer table (0 = unknown). Scanned per relayed
+ * packet with ML_DERP_AUX_BY_REGION (a short memcmp walk, small next to the
+ * TLS record), else only for away peers. */
 static uint16_t derp_peer_region(microlink_t *ml, const uint8_t *key)
 {
     for (int i = 0; i < ml->peer_count && i < ML_MAX_PEERS; i++)
@@ -737,8 +741,13 @@ static bool derp_aux_open(microlink_t *ml, int slot, uint16_t region)
 static ml_derp_conn_t *derp_conn_for(microlink_t *ml, const uint8_t *key)
 {
     uint64_t now = ml_get_time_ms();
+#if ML_DERP_AUX_BY_REGION
+    uint16_t region = derp_peer_region(ml, key);
+    if (!region || region == ml->derp_home_region) return &ml->derp;
+#else
     if (!derp_away(key, now)) return &ml->derp;
     uint16_t region = derp_peer_region(ml, key);
+#endif
     bool up[ML_DERP_AUX_N];
     uint16_t regions[ML_DERP_AUX_N];
     uint64_t idle[ML_DERP_AUX_N];

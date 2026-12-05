@@ -47,6 +47,7 @@
 #include <time.h>
 
 static const char *TAG = "ml_coord";
+static void parse_peer_caps(const cJSON *node, ml_peer_update_t *u, bool full);
 
 /* A failed control-plane buffer allocation used to be silent: ml_psram_malloc()
  * returns NULL, the caller returns -1 and the state machine only logs
@@ -2176,6 +2177,7 @@ static bool parse_peers_from_map_response(microlink_t *ml, cJSON *root) {
 
         /* VPN IP from Addresses */
         update->vpn_ip = first_ipv4(cJSON_GetObjectItem(peer, "Addresses"));   /* CIDR "100.64.1.2/32" */
+        parse_peer_caps(peer, update, true);
 
         /* DERP region — try modern HomeDERP (int) first, then legacy DERP string */
         cJSON *peer_home_derp = cJSON_GetObjectItem(peer, "HomeDERP");
@@ -2387,6 +2389,8 @@ check_removed:
                 update->endpoint_count = ep_count;
             }
 
+            parse_peer_caps(patch, update, false);
+
             /* Online (*bool) — netmap liveness delta. */
             cJSON *online_item = cJSON_GetObjectItem(patch, "Online");
             if (online_item && (cJSON_IsTrue(online_item) || cJSON_IsFalse(online_item))) {
@@ -2407,6 +2411,28 @@ check_removed:
         }
     }
     return true;
+}
+
+/* Node.Cap and the hybrid-handshake disable cap of a node (full) or a
+ * PeerChange (patch: only what it carries). tailcfg Node.HasCap looks at
+ * CapMap only. */
+static void parse_peer_caps(const cJSON *node, ml_peer_update_t *u, bool full) {
+    const cJSON *cap = cJSON_GetObjectItemCaseSensitive(node, "Cap");
+    if (cJSON_IsNumber(cap) && cap->valuedouble >= (full ? 0 : 1)) {
+        u->has_cap = true;
+        u->cap = cap->valuedouble > 65535 ? 65535 : (uint16_t)cap->valuedouble;
+    } else if (full) {
+        u->has_cap = true;
+        u->cap = 0;
+    }
+    const cJSON *capmap = cJSON_GetObjectItemCaseSensitive(node, "CapMap");
+    if (cJSON_IsObject(capmap)) {
+        u->has_capmap = true;
+        u->cap_no_hybrid = cJSON_GetObjectItemCaseSensitive(capmap, ML_CAP_DISABLE_HYBRID) != NULL;
+    } else if (full) {
+        u->has_capmap = true;
+        u->cap_no_hybrid = false;
+    }
 }
 
 /* One owner/writer for both map paths. A partial peer installation request

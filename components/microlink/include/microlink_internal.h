@@ -129,7 +129,18 @@ extern "C" {
 /* Tailscale control plane */
 #define ML_CTRL_HOST            "controlplane.tailscale.com"
 #define ML_CTRL_PORT            443
-#define ML_CTRL_PROTOCOL_VER    131
+/* Capability version sent to the control server (/key?v=, Noise prologue
+ * and header, register/map "Version"): 131, or 152 while the hybrid
+ * handshake option is on (tailcfg: "Client supports hybrid post-quantum
+ * handshakes"; peers then use it toward this node). Set once at
+ * microlink_init(), before any control connection. */
+#define ML_CTRL_PROTOCOL_VER_BASE 131
+#define ML_CTRL_PROTOCOL_VER_PQ   152
+extern uint16_t ml_ctrl_capver;
+#define ML_CTRL_PROTOCOL_VER    ((int)ml_ctrl_capver)
+/* Peer capability that keeps the classic handshake (tailscale nodecap). */
+#define ML_CAP_DISABLE_HYBRID   "https://tailscale.com/cap/disable-hybrid-handshakes"
+
 
 /* Hostinfo.IPNVersion is supplied per-device via microlink_config_t.ipn_version
  * (the ESPHome `ipn_version:` option). Empty/NULL => the field is omitted, so the
@@ -338,6 +349,11 @@ typedef struct {
     bool has_node_id;
     uint64_t node_id;
     bool has_endpoints,has_derp_region; /* Explicit empty/zero differs from omission. */
+    /* Node.Cap (capability version) and whether its CapMap disables hybrid
+     * handshakes. A full node always sets both (absent = 0 / no cap); a
+     * PeersChangedPatch only what it carries (Cap non-zero, CapMap non-nil). */
+    bool has_cap, has_capmap, cap_no_hybrid;
+    uint16_t cap;
 } ml_peer_update_t;
 
 /* ============================================================================
@@ -360,6 +376,12 @@ typedef struct {
     } endpoints[ML_MAX_ENDPOINTS];
     int endpoint_count;
     uint16_t derp_region;
+
+    /* Hybrid (post-quantum) handshake: the peer's capability version, the
+     * disable cap, and the resulting choice applied to its WireGuard peer. */
+    uint16_t cap;
+    bool cap_no_hybrid;
+    bool hybrid;
 
     /* DISCO state (rate limiting) */
     uint64_t last_ping_sent_ms;     /* Last DISCO ping we sent */
@@ -484,6 +506,11 @@ typedef struct {
 #if defined(CONFIG_ML_DERP_AUX) && CONFIG_ML_DERP_AUX
 #define ML_DERP_AUX 1
 #define ML_DERP_AUX_N 2     /* auxiliary relays open at once (each only on demand) */
+#if defined(CONFIG_ML_DERP_AUX_BY_REGION) && CONFIG_ML_DERP_AUX_BY_REGION
+#define ML_DERP_AUX_BY_REGION 1   /* route by the peer's netmap home region at once */
+#else
+#define ML_DERP_AUX_BY_REGION 0   /* only after the home relay reported the peer missing */
+#endif
 #else
 #define ML_DERP_AUX 0
 #define ML_DERP_AUX_N 0

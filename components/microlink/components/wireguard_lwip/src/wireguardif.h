@@ -155,6 +155,13 @@ bool wireguardif_endpoint_usable(struct netif *netif, const ip_addr_t *addr);
 // fn: callback function, ctx: user context passed to callback
 void wireguardif_set_derp_output(struct netif *netif, wireguard_derp_output_fn fn, void *ctx);
 
+// Hybrid (post-quantum) handshake with this peer, both ways (see wireguard.h). A change
+// drops the pending handshake of the other kind; sessions stay until the next rekey.
+// Returns ERR_VAL when the image is built without WIREGUARD_HYBRID.
+err_t wireguardif_peer_set_hybrid(struct netif *netif, u8_t peer_index, bool hybrid);
+// The session with this peer came from a hybrid handshake.
+bool wireguardif_peer_session_hybrid(struct netif *netif, u8_t peer_index);
+
 // Force initiation of handshake to a DERP-only peer
 // Use this for peers where connect() would fail due to no direct endpoint
 // The handshake will be routed through the DERP callback if set

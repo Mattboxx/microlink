@@ -12,6 +12,13 @@ if(IDF_TARGET STREQUAL "esp32s3")
         "src/crypto/refc/x25519_mul_pie.S")
 endif()
 
+# Hybrid post-quantum handshake (ML-KEM-768, vendored mlkem-native): built
+# with CONFIG_ML_PQ_HYBRID, used only when the application turns it on.
+set(WG_PQ_SRCS)
+if(CONFIG_ML_PQ_HYBRID)
+    set(WG_PQ_SRCS "src/wg_kem.c")
+endif()
+
 idf_component_register(
     SRCS
         "src/wireguard.c"
@@ -25,6 +32,7 @@ idf_component_register(
         "src/crypto/refc/poly1305-donna.c"
         ${WG_ASM_SRCS}
         "src/crypto/refc/x25519.c"
+        ${WG_PQ_SRCS}
     INCLUDE_DIRS
         "src"
         "src/crypto/refc"
@@ -36,6 +44,11 @@ idf_component_register(
 target_compile_definitions(${COMPONENT_LIB} PRIVATE
     WIREGUARD_CRYPTO_REFC=1
 )
+if(CONFIG_ML_PQ_HYBRID)
+    # Public: MicroLink must see the same choice (it never advertises the
+    # capability unless the WireGuard layer can honour it).
+    target_compile_definitions(${COMPONENT_LIB} PUBLIC WIREGUARD_HYBRID=1)
+endif()
 
 # Disable stringop-overread warning for x25519.c (false positive in GCC array bounds check)
 set_source_files_properties(

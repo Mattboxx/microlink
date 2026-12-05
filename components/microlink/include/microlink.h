@@ -88,6 +88,15 @@ typedef struct {
      * compile-time fallback (Frankfurt). This value is also sent as
      * MapRequest.Hostinfo.NetInfo.PreferredDERP so peers know our home. */
     uint16_t preferred_derp_region;
+
+    /* Tailscale's hybrid post-quantum WireGuard handshake (ML-KEM-768 mixed
+     * into the Noise handshake). Off by default. On: the node advertises
+     * capability version 152 ("supports hybrid handshakes") instead of 131,
+     * and uses the hybrid handshake, both ways, with each peer whose
+     * capability version is >= 152 unless the control server sets
+     * https://tailscale.com/cap/disable-hybrid-handshakes on it, as the
+     * reference client decides. Needs CONFIG_ML_PQ_HYBRID; applies at start. */
+    bool pq_handshake;
 } microlink_config_t;
 
 /* Single CIDR route entry — used for subnet-router advertisements. */
@@ -119,6 +128,8 @@ typedef struct {
      * are reported separately). */
     microlink_route_t subnet_routes[MICROLINK_MAX_PEER_ROUTES];
     uint8_t subnet_route_count;
+    bool pq_handshake;          /* hybrid post-quantum handshake used with this peer */
+    bool pq_session;            /* the current session came from a hybrid handshake */
 } microlink_peer_info_t;
 
 /* Connection state */

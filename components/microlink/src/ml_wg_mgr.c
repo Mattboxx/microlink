@@ -785,6 +785,20 @@ static int tunnel_slot_to_give(microlink_t *ml, const ml_peer_update_t *update) 
     return best;
 }
 
+/* Hybrid handshake with this peer, as the reference decides it
+ * (node_backend peerUsesHybridHandshakes): our option on (capability 152
+ * advertised), the peer's capability version >= 152, no disable cap. */
+static void peer_apply_hybrid(microlink_t *ml, ml_peer_t *p) {
+    bool want = ml_ctrl_capver >= ML_CTRL_PROTOCOL_VER_PQ && p->cap >= ML_CTRL_PROTOCOL_VER_PQ && !p->cap_no_hybrid;
+    if (p->wg_peer_index >= 0 && ml->wg_netif) {
+        if (wireguardif_peer_set_hybrid((struct netif *)ml->wg_netif, (u8_t)p->wg_peer_index, want) != ERR_OK) want = false;
+    }
+    if (want != p->hybrid)
+        ESP_LOGI(TAG, "%s: %s handshake (capability %u%s)", p->hostname, want ? "hybrid post-quantum" : "classic",
+                 (unsigned)p->cap, p->cap_no_hybrid ? ", disabled by the control server" : "");
+    p->hybrid = want;
+}
+
 static int add_peer(microlink_t *ml, const ml_peer_update_t *update) {
     /* Peer allowlist filter: don't waste WG slots on non-allowed peers.
      * Still process updates for existing peers (they may become allowed later). */
@@ -910,6 +924,8 @@ static int add_peer(microlink_t *ml, const ml_peer_update_t *update) {
     if (update->has_node_id) {
         p->node_id = update->node_id;
     }
+    if (update->has_cap) p->cap = update->cap;
+    if (update->has_capmap) p->cap_no_hybrid = update->cap_no_hybrid;
 
     char ip_str[16];
     microlink_ip_to_str(update->vpn_ip, ip_str);
@@ -967,6 +983,8 @@ static int add_peer(microlink_t *ml, const ml_peer_update_t *update) {
 
         if (wg_err == ERR_OK && wg_peer_idx != WIREGUARDIF_INVALID_INDEX) {
             p->wg_peer_index = wg_peer_idx;
+            p->hybrid = false;          /* a new WireGuard peer starts classic */
+            peer_apply_hybrid(ml, p);
 
             /* Verify the WG internal peer key matches what we passed */
             struct wireguard_device *dev = (struct wireguard_device *)netif->state;
@@ -1249,6 +1267,9 @@ static void process_peer_updates(microlink_t *ml) {
                     if (update->has_online) {
                         p->online = update->online;
                     }
+                    if (update->has_cap) p->cap = update->cap;
+                    if (update->has_capmap) p->cap_no_hybrid = update->cap_no_hybrid;
+                    if (update->has_cap || update->has_capmap) peer_apply_hybrid(ml, p);
                     ESP_LOGI(TAG, "Peer patched: %s (NodeID=%llu eps=%d derp=%d online=%d)",
                              p->hostname, (unsigned long long)p->node_id,
                              p->endpoint_count, p->derp_region, p->online);

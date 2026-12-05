@@ -29,6 +29,29 @@ menu "MicroLink V2 Configuration"
             to that peer's home region (as the reference client does) and
             close it after 60 s idle. Nothing is opened otherwise.
 
+    config ML_DERP_AUX_BY_REGION
+        bool "Write to a peer's home region at once"
+        depends on ML_DERP_AUX
+        default y
+        help
+            Send a packet for a peer homed on another region straight to that
+            region (the home region from the netmap), as the reference client
+            does, instead of waiting for the home relay to report the peer
+            missing. That report only answers a disco packet, so a WireGuard
+            handshake the gateway starts toward such a peer was dropped until
+            the next disco probe (up to 15 s plus a 30 s handshake retry).
+            Off: the older report-driven routing.
+
+    config ML_PQ_HYBRID
+        bool "Hybrid post-quantum WireGuard handshake (optional)"
+        default y
+        help
+            Build in Tailscale's hybrid handshake (ML-KEM-768 mixed into the
+            Noise handshake, mlkem-native portable C). It stays off until the
+            application sets microlink_config_t.pq_handshake; while off the
+            node advertises capability version 131 and nothing of it runs
+            (about 30 KB of flash). Off here: not built, the option is refused.
+
     config ML_MAX_PEERS
         int "Maximum simultaneous WireGuard peers"
         default 16

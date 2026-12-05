@@ -74,6 +74,23 @@
  * wireguard-go MAX_TIMER_HANDSHAKES). 18 × REKEY_TIMEOUT = 90s total. */
 #define MAX_HANDSHAKE_ATTEMPTS		(18)
 
+/* Tailscale's optional hybrid post-quantum handshake, "Noise_IKhfs+psk2_25519+
+ * MLKEM768_ChaChaPoly_BLAKE2s" (tailscale/wireguard-go noise-protocol.go): the
+ * initiation carries an encrypted ML-KEM-768 encapsulation key, the response an
+ * encrypted ciphertext whose shared secret is mixed into the chaining key. Same
+ * message types, told apart by length; bit 31 of the type field marks a retry.
+ * Built with WIREGUARD_HYBRID=1 (CONFIG_ML_PQ_HYBRID); used only with peers
+ * marked hybrid (wireguard_peer.hybrid), which both sides decide from each
+ * other's capability version, so a mismatch is refused, as the reference does. */
+#ifndef WIREGUARD_HYBRID
+#define WIREGUARD_HYBRID 0
+#endif
+#define WIREGUARD_KEM_EK_LEN		(1184)	/* ML-KEM-768 encapsulation key */
+#define WIREGUARD_KEM_DK_LEN		(2400)	/* ML-KEM-768 decapsulation key */
+#define WIREGUARD_KEM_CT_LEN		(1088)	/* ML-KEM-768 ciphertext */
+#define WIREGUARD_KEM_SS_LEN		(32)
+#define WIREGUARD_RETRY_BIT		(0x80)	/* in byte 3 of a hybrid handshake: type bit 31 */
+
 // DERP relay output callback for peers without direct endpoints
 // peer_public_key: 32-byte public key to identify the destination peer
 // data: WireGuard packet to send (handshake or transport data)
@@ -119,6 +136,7 @@ struct wireguard_keypair {
 
 	uint32_t local_index; // This is the index we generated for our end
 	uint32_t remote_index; // This is the index on the other end
+	bool hybrid; // derived from a hybrid (post-quantum) handshake
 };
 
 struct wireguard_handshake {
@@ -131,6 +149,15 @@ struct wireguard_handshake {
 	uint8_t remote_ephemeral[WIREGUARD_PUBLIC_KEY_LEN];
 	uint8_t hash[WIREGUARD_HASH_LEN];
 	uint8_t chaining_key[WIREGUARD_HASH_LEN];
+	/* Hybrid handshake: kem is the slot's buffer in device->kem (not owned,
+	 * never freed while the device lives, so a handshake racing a peer
+	 * removal on another task reads zeroes, not freed memory). It holds our
+	 * decapsulation key (initiator) or the peer's encapsulation key
+	 * (responder) while kem_ready. */
+	bool hybrid;
+	bool kem_ready;
+	bool retry;		/* the initiation was a retry: so is the response */
+	uint8_t *kem;
 };
 
 struct wireguard_allowed_ip {
@@ -205,6 +232,10 @@ struct wireguard_peer {
 	// We set this flag on RX/TX of packets if we think that we should initiate a new handshake
 	bool send_handshake;
 
+	/* Use the hybrid (post-quantum) handshake with this peer, both ways
+	 * (wireguardif_peer_set_hybrid). A handshake of the other kind is refused. */
+	bool hybrid;
+
 	// Consecutive handshake init attempts since last successful session.
 	// Incremented in wireguard_start_handshake(), reset in wireguard_start_session().
 	// When >= MAX_HANDSHAKE_ATTEMPTS, should_send_initiation() stops emitting
@@ -231,6 +262,9 @@ struct wireguard_device {
 	// List of peers associated with this device
  	struct wireguard_peer peers[WIREGUARD_MAX_PEERS];
 	struct wireguard_handshake *handshakes;   /* WIREGUARD_MAX_PEERS, PSRAM */
+	/* Per slot ML-KEM key buffer (WIREGUARD_KEM_DK_LEN, PSRAM), allocated at
+	 * the slot's first hybrid handshake, freed with the device. */
+	uint8_t *kem[WIREGUARD_MAX_PEERS];
 	/* Extra allowed IPs per peer slot (see WIREGUARD_EXTRA_SRC_IPS); NULL
 	 * until first needed, freed with the device. Entries are written before
 	 * extra_count publishes them (readers run on other tasks). */
@@ -287,6 +321,32 @@ struct message_handshake_response {
 	uint8_t mac2[WIREGUARD_COOKIE_LEN];
 } __attribute__ ((__packed__));
 
+// Hybrid (post-quantum) initiation: 148 + 1184 + 16 = 1348 bytes
+struct message_handshake_initiation_hybrid {
+	uint8_t type;
+	uint8_t reserved[3];	/* reserved[2] bit 7: retry */
+	uint32_t sender;
+	uint8_t ephemeral[32];
+	uint8_t enc_kem[WIREGUARD_KEM_EK_LEN + WIREGUARD_AUTHTAG_LEN];
+	uint8_t enc_static[32 + WIREGUARD_AUTHTAG_LEN];
+	uint8_t enc_timestamp[WIREGUARD_TAI64N_LEN + WIREGUARD_AUTHTAG_LEN];
+	uint8_t mac1[WIREGUARD_COOKIE_LEN];
+	uint8_t mac2[WIREGUARD_COOKIE_LEN];
+} __attribute__ ((__packed__));
+
+// Hybrid (post-quantum) response: 92 + 1088 + 16 = 1196 bytes
+struct message_handshake_response_hybrid {
+	uint8_t type;
+	uint8_t reserved[3];	/* reserved[2] bit 7: retry */
+	uint32_t sender;
+	uint32_t receiver;
+	uint8_t ephemeral[32];
+	uint8_t enc_kem[WIREGUARD_KEM_CT_LEN + WIREGUARD_AUTHTAG_LEN];
+	uint8_t enc_empty[0 + WIREGUARD_AUTHTAG_LEN];
+	uint8_t mac1[WIREGUARD_COOKIE_LEN];
+	uint8_t mac2[WIREGUARD_COOKIE_LEN];
+} __attribute__ ((__packed__));
+
 // 5.4.7 Under Load: Cookie Reply Message
 struct message_cookie_reply {
 	uint8_t type;
@@ -337,7 +397,20 @@ bool wireguard_check_replay(struct wireguard_keypair *keypair, uint64_t seq);
 /* Counter numbers skipped / filled late on receive since boot (see wireguard.c). */
 void wireguard_rx_seq_stats(uint32_t *gap, uint32_t *late);
 
+/* Type of a received packet. A hybrid initiation/response (by length) is the
+ * same type as the classic one: compare len with the struct sizes. Hybrid
+ * lengths count only while wireguard_hybrid_accept(true) (no hybrid peer, no
+ * work for those packets). */
 uint8_t wireguard_get_message_type(const uint8_t *data, size_t len);
+void wireguard_hybrid_accept(bool on);
+/* Zero a handshake and its ML-KEM key (the buffer stays, see wireguard.c). */
+void wireguard_handshake_clear(struct wireguard_handshake *handshake);
+#if WIREGUARD_HYBRID
+struct wireguard_peer *wireguard_process_initiation_hybrid(struct wireguard_device *device, struct message_handshake_initiation_hybrid *msg);
+bool wireguard_process_handshake_response_hybrid(struct wireguard_device *device, struct wireguard_peer *peer, struct message_handshake_response_hybrid *src);
+bool wireguard_create_handshake_initiation_hybrid(struct wireguard_device *device, struct wireguard_peer *peer, struct message_handshake_initiation_hybrid *dst, bool retry);
+bool wireguard_create_handshake_response_hybrid(struct wireguard_device *device, struct wireguard_peer *peer, struct message_handshake_response_hybrid *dst);
+#endif
 
 struct wireguard_peer *wireguard_process_initiation_message(struct wireguard_device *device, struct message_handshake_initiation *msg);
 bool wireguard_process_handshake_response(struct wireguard_device *device, struct wireguard_peer *peer, struct message_handshake_response *src);

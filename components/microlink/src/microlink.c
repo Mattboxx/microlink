@@ -968,7 +968,6 @@ static void pq_op(const wg_kem_stats_t *s, int k, microlink_pq_op_t *o) {
     o->last_us = s->last_us[k];
     o->max_us = s->max_us[k];
     o->min_us = s->min_us[k];
-    o->perms = s->perms[k];
     o->avg_us = s->count[k] ? (uint32_t)(s->total_us[k] / s->count[k]) : 0;
 }
 #endif

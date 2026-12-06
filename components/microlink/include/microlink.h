@@ -384,7 +384,7 @@ esp_err_t microlink_get_diag(const microlink_t *ml, microlink_diag_t *out);
 /* Hybrid post-quantum handshake: whether it is on, and the ML-KEM-768 compute
  * time per operation since boot (microseconds). ESP_ERR_NOT_SUPPORTED in an
  * image built without it. */
-typedef struct { uint32_t count, last_us, max_us, avg_us, min_us, perms; } microlink_pq_op_t;
+typedef struct { uint32_t count, last_us, max_us, avg_us, min_us; } microlink_pq_op_t;
 typedef struct {
     bool enabled;
     microlink_pq_op_t keypair, encaps, decaps;

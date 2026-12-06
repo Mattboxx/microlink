@@ -28,11 +28,8 @@ void wg_keccakf1600_xtensa(uint64_t state[25], const uint64_t rc[24]);
 static int8_t s_keccak_asm;                 /* 0 unchecked, 1 assembly, -1 C */
 static uint32_t s_keccak_cycles_c, s_keccak_cycles_asm, s_keccak_cycles_asm_int;
 static uint64_t s_keccak_bench_int[25];   /* internal RAM, for the placement comparison */
-/* Permutations per task (0 worker, 1 background refill), for the per-operation
- * count in the stats; and one-time cycle counts of the other large steps. */
-static volatile uint32_t s_keccak_perms[2];
+/* One-time cycle counts of the other large steps, for the diagnostics. */
 static uint32_t s_bench_gen_matrix, s_bench_ntt, s_bench_invntt;
-static int keccak_perm_slot(void);
 
 static uint32_t keccak_xorshift(uint32_t *x) {
     *x ^= *x << 13;
@@ -107,9 +104,10 @@ static __attribute__((noinline)) void keccak_check(void) {
 /* mlkem-native FIPS 202 backend entry (wg_mlkem_fips202_xtensa.h): 0 done,
  * -1 = use the C permutation. Only the KEM worker calls it. */
 int wg_keccakf1600_native(uint64_t *state) {
-    if (!s_keccak_asm) keccak_check();
-    s_keccak_perms[keccak_perm_slot()]++;
-    if (s_keccak_asm < 0) return -1;
+    if (s_keccak_asm <= 0) {                 /* one branch on the hot path */
+        if (!s_keccak_asm) keccak_check();
+        if (s_keccak_asm < 0) return -1;
+    }
     wg_keccakf1600_xtensa(state, mlk_KeccakF_RoundConstants);
     return 0;
 }
@@ -177,15 +175,10 @@ static int kem_stat_slot(kem_op_t op) {
     }
 }
 
-#if defined(ESP_PLATFORM)
-static uint32_t kem_perms(int slot);
-#endif
-
-static void kem_note(kem_op_t op, uint32_t us, uint32_t perms) {
+static void kem_note(kem_op_t op, uint32_t us) {
     int k = kem_stat_slot(op);
     if (k < 0) return;
     STATE_LOCK();
-    s_stats.perms[k] = perms;
     s_stats.count[k]++;
     s_stats.last_us[k] = us;
     if (s_stats.count[k] == 1 || us < s_stats.min_us[k]) s_stats.min_us[k] = us;   /* closest to the compute cost */
@@ -238,13 +231,12 @@ static bool spare_fill(void) {
     bool ok = s_spare_ek && s_spare_dk;
 #if defined(ESP_PLATFORM)
     int64_t t0 = esp_timer_get_time();
-    uint32_t p0 = kem_perms(1);
 #endif
     if (ok) ok = wg_mlkem_keypair(s_spare_ek, s_spare_dk) == 0;
 #if defined(ESP_PLATFORM)
-    if (ok) kem_note(KEM_KEYPAIR, (uint32_t)(esp_timer_get_time() - t0), kem_perms(1) - p0);
+    if (ok) kem_note(KEM_KEYPAIR, (uint32_t)(esp_timer_get_time() - t0));
 #else
-    if (ok) kem_note(KEM_KEYPAIR, 0, 0);
+    if (ok) kem_note(KEM_KEYPAIR, 0);
 #endif
     if (!ok && s_spare_dk) kem_wipe(s_spare_dk, WG_KEM_DK_LEN);
     STATE_LOCK();
@@ -330,13 +322,6 @@ static TaskHandle_t s_refill;
 
 #define WG_KEM_REFILL_PRIO 2   /* above idle: background work only */
 
-#if defined(WG_KEM_XTENSA_KECCAK)
-static int keccak_perm_slot(void) { return xTaskGetCurrentTaskHandle() == s_refill ? 1 : 0; }
-static uint32_t kem_perms(int slot) { return s_keccak_perms[slot]; }
-#else
-static uint32_t kem_perms(int slot) { (void)slot; return 0; }
-#endif
-
 static void refill_task(void *arg) {
     (void)arg;
     for (;;) {
@@ -362,9 +347,8 @@ static void kem_task(void *arg) {
         kem_job_t *j = s_job;
         if (j) {
             int64_t t0 = esp_timer_get_time();
-            uint32_t p0 = kem_perms(0);
             kem_run(j);
-            kem_note(j->op, (uint32_t)(esp_timer_get_time() - t0), kem_perms(0) - p0);
+            kem_note(j->op, (uint32_t)(esp_timer_get_time() - t0));
         }
         xSemaphoreGive(s_done);
     }
@@ -414,7 +398,7 @@ static bool kem_start(void) { return true; }
 static void spare_kick(void) {}
 static bool kem_call(kem_job_t *j) {
     kem_run(j);
-    kem_note(j->op, 0, 0);
+    kem_note(j->op, 0);
     return j->rc == 0;
 }
 #endif

@@ -46,7 +46,6 @@ typedef struct {
     int8_t keccak_asm;            /* ESP32-S3 Keccak assembly: 1 in use, -1 rejected (C), 0 not run yet */
     uint32_t keccak_cycles_c, keccak_cycles_asm;   /* one permutation, measured at that check */
     uint32_t keccak_cycles_asm_int;                /* the same with the state in internal RAM */
-    uint32_t perms[WG_KEM_OP_COUNT];               /* Keccak permutations in the last operation (ESP32-S3) */
     uint32_t bench_gen_matrix, bench_ntt, bench_invntt;   /* cycles, measured once at that check */
 } wg_kem_stats_t;
 void wg_kem_get_stats(wg_kem_stats_t *out);

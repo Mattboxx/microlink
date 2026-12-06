@@ -26,7 +26,8 @@
 void wg_keccakf1600_xtensa(uint64_t state[25], const uint64_t rc[24]);
 
 static int8_t s_keccak_asm;                 /* 0 unchecked, 1 assembly, -1 C */
-static uint32_t s_keccak_cycles_c, s_keccak_cycles_asm;
+static uint32_t s_keccak_cycles_c, s_keccak_cycles_asm, s_keccak_cycles_asm_int;
+static uint64_t s_keccak_bench_int[25];   /* internal RAM, for the placement comparison */
 
 static uint32_t keccak_xorshift(uint32_t *x) {
     *x ^= *x << 13;
@@ -56,13 +57,26 @@ static __attribute__((noinline)) void keccak_check(void) {
         }
         ok = memcmp(a, b, sizeof a) == 0;
     }
-    uint32_t t0 = esp_cpu_get_cycle_count();
-    for (int i = 0; i < 8; i++) mlk_keccakf1600_permute_c(a);
-    uint32_t t1 = esp_cpu_get_cycle_count();
-    for (int i = 0; i < 8; i++) wg_keccakf1600_xtensa(b, mlk_KeccakF_RoundConstants);
-    uint32_t t2 = esp_cpu_get_cycle_count();
-    s_keccak_cycles_c = (t1 - t0) / 8;
-    s_keccak_cycles_asm = (t2 - t1) / 8;
+    /* Fastest of 16 runs each (preemption only adds): C and assembly with the
+     * state where the worker keeps it (its stack, PSRAM first), and the
+     * assembly with the state in internal RAM. */
+    uint32_t best_c = UINT32_MAX, best_asm = UINT32_MAX, best_int = UINT32_MAX;
+    memcpy(s_keccak_bench_int, b, sizeof b);
+    for (int i = 0; i < 16; i++) {
+        uint32_t t0 = esp_cpu_get_cycle_count();
+        mlk_keccakf1600_permute_c(a);
+        uint32_t t1 = esp_cpu_get_cycle_count();
+        wg_keccakf1600_xtensa(b, mlk_KeccakF_RoundConstants);
+        uint32_t t2 = esp_cpu_get_cycle_count();
+        wg_keccakf1600_xtensa(s_keccak_bench_int, mlk_KeccakF_RoundConstants);
+        uint32_t t3 = esp_cpu_get_cycle_count();
+        if (t1 - t0 < best_c) best_c = t1 - t0;
+        if (t2 - t1 < best_asm) best_asm = t2 - t1;
+        if (t3 - t2 < best_int) best_int = t3 - t2;
+    }
+    s_keccak_cycles_c = best_c;
+    s_keccak_cycles_asm = best_asm;
+    s_keccak_cycles_asm_int = best_int;
     if (!ok) ESP_LOGE("wg_kem", "Keccak assembly disagrees with C; using C");
     s_keccak_asm = ok ? 1 : -1;
 }
@@ -145,6 +159,7 @@ static void kem_note(kem_op_t op, uint32_t us) {
     STATE_LOCK();
     s_stats.count[k]++;
     s_stats.last_us[k] = us;
+    if (s_stats.count[k] == 1 || us < s_stats.min_us[k]) s_stats.min_us[k] = us;   /* closest to the compute cost */
     if (us > s_stats.max_us[k]) s_stats.max_us[k] = us;
     s_stats.total_us[k] += us;
     STATE_UNLOCK();
@@ -320,9 +335,10 @@ static void kem_stats_extra(wg_kem_stats_t *out) {
     out->keccak_asm = s_keccak_asm;
     out->keccak_cycles_c = s_keccak_cycles_c;
     out->keccak_cycles_asm = s_keccak_cycles_asm;
+    out->keccak_cycles_asm_int = s_keccak_cycles_asm_int;
 #else
     out->keccak_asm = 0;
-    out->keccak_cycles_c = out->keccak_cycles_asm = 0;
+    out->keccak_cycles_c = out->keccak_cycles_asm = out->keccak_cycles_asm_int = 0;
 #endif
 }
 

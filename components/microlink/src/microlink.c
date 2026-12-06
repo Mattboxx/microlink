@@ -967,6 +967,7 @@ static void pq_op(const wg_kem_stats_t *s, int k, microlink_pq_op_t *o) {
     o->count = s->count[k];
     o->last_us = s->last_us[k];
     o->max_us = s->max_us[k];
+    o->min_us = s->min_us[k];
     o->avg_us = s->count[k] ? (uint32_t)(s->total_us[k] / s->count[k]) : 0;
 }
 #endif
@@ -984,6 +985,7 @@ esp_err_t microlink_get_pq_stats(const microlink_t *ml, microlink_pq_stats_t *ou
     out->keccak_asm = s.keccak_asm;
     out->keccak_cycles_c = s.keccak_cycles_c;
     out->keccak_cycles_asm = s.keccak_cycles_asm;
+    out->keccak_cycles_asm_int = s.keccak_cycles_asm_int;
     return ESP_OK;
 #else
     (void)ml;

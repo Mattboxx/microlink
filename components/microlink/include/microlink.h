@@ -381,6 +381,18 @@ typedef enum {
 
 esp_err_t microlink_get_diag(const microlink_t *ml, microlink_diag_t *out);
 
+/* Hybrid post-quantum handshake: whether it is on, and the ML-KEM-768 compute
+ * time per operation since boot (microseconds). ESP_ERR_NOT_SUPPORTED in an
+ * image built without it. */
+typedef struct { uint32_t count, last_us, max_us, avg_us; } microlink_pq_op_t;
+typedef struct {
+    bool enabled;
+    microlink_pq_op_t keypair, encaps, decaps;
+    int8_t keccak_asm;                    /* ESP32-S3 assembly: 1 used, -1 rejected, 0 not run yet */
+    uint32_t keccak_cycles_c, keccak_cycles_asm;   /* one Keccak-f[1600], measured at first use */
+} microlink_pq_stats_t;
+esp_err_t microlink_get_pq_stats(const microlink_t *ml, microlink_pq_stats_t *out);
+
 /* Boot timeline of the tailnet: milliseconds since boot at which the first
  * control session of this boot passed each stage (0 = not reached yet). Set
  * once per boot from the stage clocks the reconnect diagnostics already keep;

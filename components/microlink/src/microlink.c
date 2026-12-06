@@ -322,7 +322,10 @@ microlink_t *microlink_init(const microlink_config_t *config) {
      * capability the WireGuard layer cannot honour). */
     ml->config.pq_handshake = ml->config.pq_handshake && WIREGUARD_HYBRID;
     ml_ctrl_capver = ml->config.pq_handshake ? ML_CTRL_PROTOCOL_VER_PQ : ML_CTRL_PROTOCOL_VER_BASE;
-    wireguard_hybrid_accept(ml->config.pq_handshake);
+    /* Off in a hybrid image: follow mode (see wireguard_hybrid_follow), since
+     * the control server keeps announcing 152 once it was ever sent. */
+    wireguard_hybrid_accept(WIREGUARD_HYBRID);
+    wireguard_hybrid_follow(!ml->config.pq_handshake);
 
     /* Seed derp_region_default from config so MapRequest.PreferredDERP and
      * the GUI marker have a value before the first MapResponse arrives. */
@@ -946,7 +949,7 @@ esp_err_t microlink_get_peer_info(const microlink_t *ml, int index, microlink_pe
     info->is_exit_node = p->is_exit_node;
     info->derp_region = p->derp_region;
     info->pq_handshake = p->hybrid;
-    info->pq_session = p->hybrid && p->wg_peer_index >= 0 && ml->wg_netif &&
+    info->pq_session = p->wg_peer_index >= 0 && ml->wg_netif &&
                        wireguardif_peer_session_hybrid((struct netif *)ml->wg_netif, (u8_t)p->wg_peer_index);
     info->subnet_route_count = p->subnet_route_count;
     if (info->subnet_route_count > MICROLINK_MAX_PEER_ROUTES) {
@@ -956,6 +959,36 @@ esp_err_t microlink_get_peer_info(const microlink_t *ml, int index, microlink_pe
         info->subnet_routes[r] = p->subnet_routes[r];
     }
     return ESP_OK;
+}
+
+#if WIREGUARD_HYBRID
+#include "wg_kem.h"
+static void pq_op(const wg_kem_stats_t *s, int k, microlink_pq_op_t *o) {
+    o->count = s->count[k];
+    o->last_us = s->last_us[k];
+    o->max_us = s->max_us[k];
+    o->avg_us = s->count[k] ? (uint32_t)(s->total_us[k] / s->count[k]) : 0;
+}
+#endif
+
+esp_err_t microlink_get_pq_stats(const microlink_t *ml, microlink_pq_stats_t *out) {
+    if (!out) return ESP_ERR_INVALID_ARG;
+    memset(out, 0, sizeof(*out));
+#if WIREGUARD_HYBRID
+    out->enabled = ml && ml->config.pq_handshake;
+    wg_kem_stats_t s;
+    wg_kem_get_stats(&s);
+    pq_op(&s, WG_KEM_OP_KEYPAIR, &out->keypair);
+    pq_op(&s, WG_KEM_OP_ENCAPS, &out->encaps);
+    pq_op(&s, WG_KEM_OP_DECAPS, &out->decaps);
+    out->keccak_asm = s.keccak_asm;
+    out->keccak_cycles_c = s.keccak_cycles_c;
+    out->keccak_cycles_asm = s.keccak_cycles_asm;
+    return ESP_OK;
+#else
+    (void)ml;
+    return ESP_ERR_NOT_SUPPORTED;
+#endif
 }
 
 esp_err_t microlink_get_diag(const microlink_t *ml, microlink_diag_t *out) {

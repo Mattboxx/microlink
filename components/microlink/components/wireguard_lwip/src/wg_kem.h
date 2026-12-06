@@ -32,8 +32,23 @@ bool wg_kem_encaps_derand(uint8_t ct[WG_KEM_CT_LEN], uint8_t ss[WG_KEM_SS_LEN], 
 void *wg_kem_alloc(size_t len);
 void wg_kem_free(void *p);
 
-/* Operations run since boot and the slowest one (microseconds; 0 off the
- * ESP32), for the diagnostics page. */
-void wg_kem_stats(uint32_t *ops, uint32_t *max_us);
+/* Per-operation compute time since boot (microseconds, measured on the
+ * worker; zero off the ESP32), for diagnostics. */
+enum { WG_KEM_OP_KEYPAIR, WG_KEM_OP_ENCAPS, WG_KEM_OP_DECAPS, WG_KEM_OP_COUNT };
+typedef struct {
+    uint32_t count[WG_KEM_OP_COUNT];
+    uint32_t last_us[WG_KEM_OP_COUNT];
+    uint32_t max_us[WG_KEM_OP_COUNT];
+    uint64_t total_us[WG_KEM_OP_COUNT];
+    uint32_t spare_used;          /* initiations that took the pre-generated key pair */
+    int8_t keccak_asm;            /* ESP32-S3 Keccak assembly: 1 in use, -1 rejected (C), 0 not run yet */
+    uint32_t keccak_cycles_c, keccak_cycles_asm;   /* one permutation, measured at that check */
+} wg_kem_stats_t;
+void wg_kem_get_stats(wg_kem_stats_t *out);
+
+/* Make the spare (pre-generated) initiator key pair now if there is none;
+ * true when one is ready. The ESP32 does this on a background task; host
+ * tests call it directly. */
+bool wg_kem_spare_fill(void);
 
 #endif

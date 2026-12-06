@@ -235,6 +235,10 @@ struct wireguard_peer {
 	/* Use the hybrid (post-quantum) handshake with this peer, both ways
 	 * (wireguardif_peer_set_hybrid). A handshake of the other kind is refused. */
 	bool hybrid;
+	/* Follow mode only (wireguard_hybrid_follow): the peer's capability allows
+	 * the hybrid handshake, and the kind of its last session with us. */
+	bool hybrid_capable;
+	bool hybrid_last;
 
 	// Consecutive handshake init attempts since last successful session.
 	// Incremented in wireguard_start_handshake(), reset in wireguard_start_session().
@@ -403,6 +407,15 @@ void wireguard_rx_seq_stats(uint32_t *gap, uint32_t *late);
  * work for those packets). */
 uint8_t wireguard_get_message_type(const uint8_t *data, size_t len);
 void wireguard_hybrid_accept(bool on);
+/* Follow mode, for an image built with the hybrid handshake whose option is
+ * off: the control server keeps announcing the highest capability version a
+ * node ever sent (measured with Tailscale's: 152 stays after a restart with
+ * 131), so peers may keep using the hybrid handshake toward us. With follow
+ * on, a capable peer's hybrid initiation is answered in kind and our own
+ * initiations alternate between both kinds until one completes. Strict
+ * (follow off) is the reference behaviour of a node that advertises 152. */
+void wireguard_hybrid_follow(bool on);
+bool wireguard_peer_initiates_hybrid(const struct wireguard_peer *peer);
 /* Zero a handshake and its ML-KEM key (the buffer stays, see wireguard.c). */
 void wireguard_handshake_clear(struct wireguard_handshake *handshake);
 #if WIREGUARD_HYBRID

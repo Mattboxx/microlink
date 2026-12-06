@@ -1,5 +1,5 @@
 /* mlkem-native build configuration for the WireGuard hybrid handshake
- * (ML-KEM-768 only, portable C, no native backends). Selected by
+ * (ML-KEM-768 only; portable C plus the ESP32-S3 Keccak assembly). Selected by
  * MLK_CONFIG_FILE in wg_kem.c; see crypto/mlkem/README.md.
  * SPDX-License-Identifier: Apache-2.0 OR ISC OR MIT */
 #ifndef MLK_CONFIG_H
@@ -11,6 +11,14 @@
 /* One Keccak state at a time: the batched (x4) form only pays off with a
  * vector backend, and costs 600 more bytes of stack. */
 #define MLK_CONFIG_SERIAL_FIPS202_ONLY
+
+/* ESP32-S3: Keccak-f[1600] in Xtensa assembly, checked against the C code
+ * before first use (crypto/mlkem_xtensa). WG_KEM_NO_ASM keeps portable C. */
+#if defined(__XTENSA__) && !defined(WG_KEM_NO_ASM)
+#define MLK_CONFIG_USE_NATIVE_BACKEND_FIPS202
+#define MLK_CONFIG_FIPS202_BACKEND_FILE "crypto/mlkem_xtensa/wg_mlkem_fips202_xtensa.h"
+#define WG_KEM_XTENSA_KECCAK 1
+#endif
 
 /* Randomness: the platform RNG of WireGuard (esp_fill_random on the ESP32). */
 #define MLK_CONFIG_CUSTOM_RANDOMBYTES

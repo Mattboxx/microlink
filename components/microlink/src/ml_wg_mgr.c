@@ -789,9 +789,10 @@ static int tunnel_slot_to_give(microlink_t *ml, const ml_peer_update_t *update) 
  * (node_backend peerUsesHybridHandshakes): our option on (capability 152
  * advertised), the peer's capability version >= 152, no disable cap. */
 static void peer_apply_hybrid(microlink_t *ml, ml_peer_t *p) {
-    bool want = ml_ctrl_capver >= ML_CTRL_PROTOCOL_VER_PQ && p->cap >= ML_CTRL_PROTOCOL_VER_PQ && !p->cap_no_hybrid;
+    bool capable = p->cap >= ML_CTRL_PROTOCOL_VER_PQ && !p->cap_no_hybrid;
+    bool want = ml_ctrl_capver >= ML_CTRL_PROTOCOL_VER_PQ && capable;
     if (p->wg_peer_index >= 0 && ml->wg_netif) {
-        if (wireguardif_peer_set_hybrid((struct netif *)ml->wg_netif, (u8_t)p->wg_peer_index, want) != ERR_OK) want = false;
+        if (wireguardif_peer_set_hybrid((struct netif *)ml->wg_netif, (u8_t)p->wg_peer_index, want, capable) != ERR_OK) want = false;
     }
     if (want != p->hybrid)
         ESP_LOGI(TAG, "%s: %s handshake (capability %u%s)", p->hostname, want ? "hybrid post-quantum" : "classic",

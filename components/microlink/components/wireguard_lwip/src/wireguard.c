@@ -67,6 +67,7 @@ _Static_assert(WIREGUARD_KEM_EK_LEN == WG_KEM_EK_LEN && WIREGUARD_KEM_DK_LEN == 
                WIREGUARD_KEM_CT_LEN == WG_KEM_CT_LEN, "ML-KEM-768 sizes");
 #endif
 static volatile bool s_hybrid_accept;
+static volatile bool s_hybrid_follow;
 
 
 void wireguard_init() {
@@ -93,6 +94,21 @@ void wireguard_init() {
 
 void wireguard_hybrid_accept(bool on) {
 	s_hybrid_accept = on && WIREGUARD_HYBRID;
+}
+
+void wireguard_hybrid_follow(bool on) {
+	s_hybrid_follow = on && WIREGUARD_HYBRID;
+}
+
+/* Initiate with the hybrid handshake? Strict mode: the per-peer decision.
+ * Follow mode (our option off, see wireguard_hybrid_follow): with a capable
+ * peer, the kind of the last session, switching kind on every unanswered
+ * retransmission, so a peer that still believes either way is reached within
+ * one REKEY_TIMEOUT. */
+bool wireguard_peer_initiates_hybrid(const struct wireguard_peer *peer) {
+	if (peer->hybrid) return true;
+	if (!s_hybrid_follow || !peer->hybrid_capable) return false;
+	return peer->hybrid_last != ((peer->handshake_attempts & 1) != 0);
 }
 
 /* The ML-KEM buffer pointer survives: once set it never changes while the
@@ -571,6 +587,7 @@ bool wireguard_start_session(struct wireguard_peer *peer, bool initiator) {
 	crypto_zero(&new_keypair, sizeof(struct wireguard_keypair));
 	new_keypair.initiator = initiator;
 	new_keypair.hybrid = handshake->hybrid;
+	peer->hybrid_last = handshake->hybrid;
 	new_keypair.local_index = handshake->local_index;
 	new_keypair.remote_index = handshake->remote_index;
 
@@ -888,7 +905,7 @@ bool wireguard_create_handshake_initiation(struct wireguard_device *device, stru
 	struct wireguard_handshake *handshake = peer->handshake;
 
 	memset(dst, 0, sizeof(struct message_handshake_initiation));
-	if (peer->hybrid || !peer_static_dh(device, peer)) return false;
+	if (wireguard_peer_initiates_hybrid(peer) || !peer_static_dh(device, peer)) return false;
 	handshake->hybrid = false;
 	handshake->kem_ready = false;
 	handshake->retry = false;
@@ -1110,7 +1127,7 @@ bool wireguard_create_handshake_initiation_hybrid(struct wireguard_device *devic
 	bool result = false;
 
 	memset(dst, 0, sizeof(*dst));
-	if (!peer->hybrid || !peer_static_dh(device, peer)) return false;
+	if (!wireguard_peer_initiates_hybrid(peer) || !peer_static_dh(device, peer)) return false;
 	uint8_t *dk = hybrid_kem_buf(device, peer);
 	if (!dk) return false;
 	handshake->valid = false;
@@ -1195,9 +1212,10 @@ struct wireguard_peer *wireguard_process_initiation_hybrid(struct wireguard_devi
 	if (!wireguard_aead_decrypt(s, msg->enc_static, sizeof(msg->enc_static), hash, WIREGUARD_HASH_LEN, 1, key)) goto out;
 	wireguard_mix_hash(hash, msg->enc_static, sizeof(msg->enc_static));
 
-	// A peer we use the classic handshake with refuses this one (HasKEM != hybridHandshake).
+	// A peer we use the classic handshake with refuses this one (HasKEM != hybridHandshake),
+	// except in follow mode, where a capable peer may still believe we are hybrid.
 	peer = peer_lookup_by_pubkey(device, s);
-	if (!peer || !peer->hybrid || !peer_static_dh(device, peer)) goto out;
+	if (!peer || !(peer->hybrid || (s_hybrid_follow && peer->hybrid_capable)) || !peer_static_dh(device, peer)) goto out;
 	/* The encapsulation key check of Go's mlkem.NewEncapsulationKey768 (done
 	 * there before the static key; here once the peer is known: same result,
 	 * less work for an unknown sender). */

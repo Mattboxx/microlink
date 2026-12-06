@@ -1401,7 +1401,7 @@ static err_t wireguard_start_handshake(struct netif *netif, struct wireguard_pee
 		ip_addr_isany(&peer->ip) ? "DERP" : ipaddr_ntoa(&peer->ip), peer->port);
 
 #if WIREGUARD_HYBRID
-	if (peer->hybrid) return wireguard_start_handshake_hybrid(netif, device, peer);
+	if (wireguard_peer_initiates_hybrid(peer)) return wireguard_start_handshake_hybrid(netif, device, peer);
 #endif
 	pbuf = wireguardif_initiate_handshake(device, peer, &msg, &result);
 	if (pbuf) {
@@ -2068,18 +2068,19 @@ void wireguardif_force_derp_output(struct netif *netif, bool force) {
 	}
 }
 
-err_t wireguardif_peer_set_hybrid(struct netif *netif, u8_t peer_index, bool hybrid) {
+err_t wireguardif_peer_set_hybrid(struct netif *netif, u8_t peer_index, bool hybrid, bool capable) {
 #if WIREGUARD_HYBRID
 	struct wireguard_peer *peer;
 	err_t result = wireguardif_lookup_peer(netif, peer_index, &peer);
 	if (result != ERR_OK) return result;
+	peer->hybrid_capable = capable;
 	if (peer->hybrid != hybrid) {
 		peer->hybrid = hybrid;
 		wireguard_destroy_handshake(peer);	/* a pending one of the other kind is refused anyway */
 	}
 	return ERR_OK;
 #else
-	(void)netif; (void)peer_index;
+	(void)netif; (void)peer_index; (void)capable;
 	return hybrid ? ERR_VAL : ERR_OK;
 #endif
 }

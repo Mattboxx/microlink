@@ -17,6 +17,9 @@ endif()
 set(WG_PQ_SRCS)
 if(CONFIG_ML_PQ_HYBRID)
     set(WG_PQ_SRCS "src/wg_kem.c")
+    if(IDF_TARGET STREQUAL "esp32s3")
+        list(APPEND WG_PQ_SRCS "src/crypto/mlkem_xtensa/keccakf1600_xtensa.S")
+    endif()
 endif()
 
 idf_component_register(

@@ -158,7 +158,7 @@ void wireguardif_set_derp_output(struct netif *netif, wireguard_derp_output_fn f
 // Hybrid (post-quantum) handshake with this peer, both ways (see wireguard.h). A change
 // drops the pending handshake of the other kind; sessions stay until the next rekey.
 // Returns ERR_VAL when the image is built without WIREGUARD_HYBRID.
-err_t wireguardif_peer_set_hybrid(struct netif *netif, u8_t peer_index, bool hybrid);
+err_t wireguardif_peer_set_hybrid(struct netif *netif, u8_t peer_index, bool hybrid, bool capable);
 // The session with this peer came from a hybrid handshake.
 bool wireguardif_peer_session_hybrid(struct netif *netif, u8_t peer_index);
 

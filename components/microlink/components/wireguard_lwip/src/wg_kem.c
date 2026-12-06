@@ -28,6 +28,11 @@ void wg_keccakf1600_xtensa(uint64_t state[25], const uint64_t rc[24]);
 static int8_t s_keccak_asm;                 /* 0 unchecked, 1 assembly, -1 C */
 static uint32_t s_keccak_cycles_c, s_keccak_cycles_asm, s_keccak_cycles_asm_int;
 static uint64_t s_keccak_bench_int[25];   /* internal RAM, for the placement comparison */
+/* Permutations per task (0 worker, 1 background refill), for the per-operation
+ * count in the stats; and one-time cycle counts of the other large steps. */
+static volatile uint32_t s_keccak_perms[2];
+static uint32_t s_bench_gen_matrix, s_bench_ntt, s_bench_invntt;
+static int keccak_perm_slot(void);
 
 static uint32_t keccak_xorshift(uint32_t *x) {
     *x ^= *x << 13;
@@ -77,14 +82,33 @@ static __attribute__((noinline)) void keccak_check(void) {
     s_keccak_cycles_c = best_c;
     s_keccak_cycles_asm = best_asm;
     s_keccak_cycles_asm_int = best_int;
-    if (!ok) ESP_LOGE("wg_kem", "Keccak assembly disagrees with C; using C");
-    s_keccak_asm = ok ? 1 : -1;
+    if (!ok) { s_keccak_asm = -1; ESP_LOGE("wg_kem", "Keccak assembly disagrees with C; using C"); return; }
+    s_keccak_asm = 1;
+    /* Where the rest of an operation goes: one transposed matrix (as in
+     * encapsulation), one forward and one inverse NTT. */
+    mlk_polymat *m = wg_kem_alloc(sizeof(mlk_polymat));
+    if (m) {
+        uint8_t seed[32];   /* MLKEM_SYMBYTES (undefined after the monolithic include) */
+        memset(seed, 0x5a, sizeof seed);
+        uint32_t t0 = esp_cpu_get_cycle_count();
+        wg_mlkem_gen_matrix(m, seed, 1);   /* mlk_ names are undefined after the include */
+        uint32_t t1 = esp_cpu_get_cycle_count();
+        wg_mlkem_poly_ntt(&m->vec[0].vec[0]);
+        uint32_t t2 = esp_cpu_get_cycle_count();
+        wg_mlkem_poly_invntt_tomont(&m->vec[0].vec[1]);
+        uint32_t t3 = esp_cpu_get_cycle_count();
+        s_bench_gen_matrix = t1 - t0;
+        s_bench_ntt = t2 - t1;
+        s_bench_invntt = t3 - t2;
+        wg_kem_free(m);
+    }
 }
 
 /* mlkem-native FIPS 202 backend entry (wg_mlkem_fips202_xtensa.h): 0 done,
  * -1 = use the C permutation. Only the KEM worker calls it. */
 int wg_keccakf1600_native(uint64_t *state) {
     if (!s_keccak_asm) keccak_check();
+    s_keccak_perms[keccak_perm_slot()]++;
     if (s_keccak_asm < 0) return -1;
     wg_keccakf1600_xtensa(state, mlk_KeccakF_RoundConstants);
     return 0;
@@ -153,10 +177,15 @@ static int kem_stat_slot(kem_op_t op) {
     }
 }
 
-static void kem_note(kem_op_t op, uint32_t us) {
+#if defined(ESP_PLATFORM)
+static uint32_t kem_perms(int slot);
+#endif
+
+static void kem_note(kem_op_t op, uint32_t us, uint32_t perms) {
     int k = kem_stat_slot(op);
     if (k < 0) return;
     STATE_LOCK();
+    s_stats.perms[k] = perms;
     s_stats.count[k]++;
     s_stats.last_us[k] = us;
     if (s_stats.count[k] == 1 || us < s_stats.min_us[k]) s_stats.min_us[k] = us;   /* closest to the compute cost */
@@ -208,12 +237,13 @@ static bool spare_fill(void) {
     bool ok = s_spare_ek && s_spare_dk;
 #if defined(ESP_PLATFORM)
     int64_t t0 = esp_timer_get_time();
+    uint32_t p0 = kem_perms(1);
 #endif
     if (ok) ok = wg_mlkem_keypair(s_spare_ek, s_spare_dk) == 0;
 #if defined(ESP_PLATFORM)
-    if (ok) kem_note(KEM_KEYPAIR, (uint32_t)(esp_timer_get_time() - t0));
+    if (ok) kem_note(KEM_KEYPAIR, (uint32_t)(esp_timer_get_time() - t0), kem_perms(1) - p0);
 #else
-    if (ok) kem_note(KEM_KEYPAIR, 0);
+    if (ok) kem_note(KEM_KEYPAIR, 0, 0);
 #endif
     if (!ok && s_spare_dk) kem_wipe(s_spare_dk, WG_KEM_DK_LEN);
     STATE_LOCK();
@@ -249,6 +279,13 @@ static TaskHandle_t s_refill;
 
 #define WG_KEM_REFILL_PRIO 2   /* above idle: background work only */
 
+#if defined(WG_KEM_XTENSA_KECCAK)
+static int keccak_perm_slot(void) { return xTaskGetCurrentTaskHandle() == s_refill ? 1 : 0; }
+static uint32_t kem_perms(int slot) { return s_keccak_perms[slot]; }
+#else
+static uint32_t kem_perms(int slot) { (void)slot; return 0; }
+#endif
+
 static void refill_task(void *arg) {
     (void)arg;
     for (;;) {
@@ -274,8 +311,9 @@ static void kem_task(void *arg) {
         kem_job_t *j = s_job;
         if (j) {
             int64_t t0 = esp_timer_get_time();
+            uint32_t p0 = kem_perms(0);
             kem_run(j);
-            kem_note(j->op, (uint32_t)(esp_timer_get_time() - t0));
+            kem_note(j->op, (uint32_t)(esp_timer_get_time() - t0), kem_perms(0) - p0);
         }
         xSemaphoreGive(s_done);
     }
@@ -325,7 +363,7 @@ static bool kem_start(void) { return true; }
 static void spare_kick(void) {}
 static bool kem_call(kem_job_t *j) {
     kem_run(j);
-    kem_note(j->op, 0);
+    kem_note(j->op, 0, 0);
     return j->rc == 0;
 }
 #endif
@@ -336,9 +374,13 @@ static void kem_stats_extra(wg_kem_stats_t *out) {
     out->keccak_cycles_c = s_keccak_cycles_c;
     out->keccak_cycles_asm = s_keccak_cycles_asm;
     out->keccak_cycles_asm_int = s_keccak_cycles_asm_int;
+    out->bench_gen_matrix = s_bench_gen_matrix;
+    out->bench_ntt = s_bench_ntt;
+    out->bench_invntt = s_bench_invntt;
 #else
     out->keccak_asm = 0;
     out->keccak_cycles_c = out->keccak_cycles_asm = out->keccak_cycles_asm_int = 0;
+    out->bench_gen_matrix = out->bench_ntt = out->bench_invntt = 0;
 #endif
 }
 

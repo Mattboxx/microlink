@@ -1,15 +1,15 @@
 # MicroLink — Mattboxx Edition
 
 ESP-IDF networking component used by
-[ESP32 Tailnet Gateway — Mattboxx Edition](https://github.com/Mattboxx/esp32-tailnet-gateway).
+[RecoveryGateway](https://github.com/Mattboxx/RecoveryGateway) (formerly ESP32 Tailnet Gateway — Mattboxx Edition).
 It supplies the gateway's Tailscale-compatible control and data planes,
 including userspace WireGuard, DERP relay connections and peer discovery.
-For ready-to-install firmware, use the [gateway releases](https://github.com/Mattboxx/esp32-tailnet-gateway/releases).
+For ready-to-install firmware, use the [gateway releases](https://github.com/Mattboxx/RecoveryGateway/releases).
 
 MicroLink originated with **[Cameron Malone](https://github.com/CamM2325/microlink)**.
 This repository is maintained by Mattboxx and descends from the
 [Csontikka fork](https://github.com/Csontikka/microlink). See [NOTICE](NOTICE.md)
-for the original authors and the bundled WireGuard and X25519 notices.
+for the original authors and the bundled WireGuard, X25519 and ML-KEM notices.
 
 ## Mattboxx integration
 
@@ -22,15 +22,29 @@ for the original authors and the bundled WireGuard and X25519 notices.
   (upstream commit `95bbcf81667c`): first valid closest-region choice,
   configured defaults and Avoid/STUN-only changes; existing path-aware
   cache and bounded probing are retained.
+- Optional hybrid post-quantum WireGuard handshake compatible with Tailscale's
+  (`Noise_IKhfs+psk2_25519+MLKEM768_ChaChaPoly_BLAKE2s`, `CONFIG_ML_PQ_HYBRID`,
+  `microlink_config_t.pq_handshake`): capability version 152 is advertised
+  only while enabled, and peers use it when their capability version is
+  >= 152 without the disable cap. When disabled, a hybrid-capable image still
+  answers peers that keep using it (follow mode). ML-KEM-768 is
+  [mlkem-native](https://github.com/pq-code-package/mlkem-native) v2.1.0 with
+  one documented local hook, run in a background task with a pre-generated
+  key pair; Keccak-f[1600] is generated Xtensa assembly
+  (`tools/gen_keccak_xtensa.py` in the gateway), checked against the C
+  permutation at start-up.
+- DERP sends use the peer's home region from the first packet, through an
+  auxiliary region connection, instead of waiting for the home relay to report
+  the peer missing.
 - Independent, nonblocking RX/TX fragment collectors: a transmit observation
   does not discard an otherwise valid incoming fragment. Policy epochs,
   peer/source validation and final receive authorization remain mandatory.
 
 The gateway pins an exact MicroLink commit; that gitlink is authoritative.
-The current reviewed ESP-IDF 6.1 updates are on
-[`fix/reassembly-direction-isolation`](https://github.com/Mattboxx/microlink/tree/fix/reassembly-direction-isolation).
-The default `mattboxx` branch is the older ESP-IDF 5.5 integration; do not replace
-a gateway's pinned source with a branch tip. Standalone examples and hardware
+The default `mattboxx` branch and
+[`fix/reassembly-direction-isolation`](https://github.com/Mattboxx/microlink/tree/fix/reassembly-direction-isolation)
+carry the source of the current gateway release (3.1.5). Do not replace a
+gateway's pinned source with a branch tip. Standalone examples and hardware
 notes below come from upstream and have their own validation scope.
 
 ## License

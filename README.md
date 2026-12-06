@@ -41,9 +41,8 @@ for the original authors and the bundled WireGuard, X25519 and ML-KEM notices.
   peer/source validation and final receive authorization remain mandatory.
 
 The gateway pins an exact MicroLink commit; that gitlink is authoritative.
-The default `mattboxx` branch and
-[`fix/reassembly-direction-isolation`](https://github.com/Mattboxx/microlink/tree/fix/reassembly-direction-isolation)
-carry the source of the current gateway release (3.1.5). Do not replace a
+The default [`mattboxx`](https://github.com/Mattboxx/microlink/tree/mattboxx)
+branch carries the source of the current gateway release (3.1.6). Do not replace a
 gateway's pinned source with a branch tip. Standalone examples and hardware
 notes below come from upstream and have their own validation scope.
 

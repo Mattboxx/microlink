@@ -43,6 +43,11 @@ void wg_kem_free(void *p);
 #define MLK_CUSTOM_ALLOC(v, T, N) \
     T *(v) = (T *)wg_kem_alloc(MLK_ALIGN_UP(sizeof(T) * (N)))
 #define MLK_CUSTOM_FREE(v, T, N) wg_kem_free(v)
+
+/* Matrix cache hook (patched into mlk_gen_matrix, see crypto/mlkem/README.md):
+ * copies a matrix precomputed by wg_kem.c for this seed; 0 = compute it. */
+#define MLK_CONFIG_WG_MATRIX_CACHE
+int wg_mlkem_matrix_cached(void *a, const unsigned char *seed, int transposed);
 #endif
 
 #endif /* MLK_CONFIG_H */

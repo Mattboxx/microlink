@@ -204,6 +204,7 @@ static void kem_wipe(void *p, size_t n) {
  * for key generation. One pair, used once, wiped when taken. States:
  * EMPTY -> FILLING (filler) -> READY -> TAKING (initiator) -> EMPTY. */
 enum { SPARE_EMPTY, SPARE_FILLING, SPARE_READY, SPARE_TAKING };
+static void mcache_fill(const uint8_t rho[32]);
 static uint8_t *s_spare_ek, *s_spare_dk;
 static int s_spare_state;
 
@@ -249,10 +250,60 @@ static bool spare_fill(void) {
     STATE_LOCK();
     s_spare_state = ok ? SPARE_READY : SPARE_EMPTY;
     STATE_UNLOCK();
+    if (ok) mcache_fill(s_spare_ek + WG_KEM_EK_LEN - 32);   /* ek = t || rho; ready or not, the pair is usable */
     return ok;
 }
 
 bool wg_kem_spare_fill(void) { return spare_fill(); }
+
+/* Transposed matrix of the spare key pair's seed (rho), computed in the
+ * background after the pair: decapsulation re-encrypts with it, so the
+ * initiator's decapsulation skips the matrix sampling (about a third of
+ * it). Small and bounded: two entries, a buffer each kept once made. */
+#define WG_KEM_MCACHE 2
+enum { MC_EMPTY, MC_WRITING, MC_READY, MC_READING };
+static struct { uint8_t rho[32]; uint8_t state; uint32_t seq; void *m; } s_mcache[WG_KEM_MCACHE];
+static uint32_t s_mcache_seq;
+
+int wg_mlkem_matrix_cached(void *a, const unsigned char *seed, int transposed) {
+    if (!transposed) return 0;
+    int hit = -1;
+    STATE_LOCK();
+    for (int i = 0; i < WG_KEM_MCACHE && hit < 0; i++)
+        if (s_mcache[i].state == MC_READY && !memcmp(s_mcache[i].rho, seed, 32)) { s_mcache[i].state = MC_READING; hit = i; }
+    STATE_UNLOCK();
+    if (hit < 0) return 0;
+    memcpy(a, s_mcache[hit].m, sizeof(mlk_polymat));
+    STATE_LOCK();
+    s_mcache[hit].state = MC_EMPTY;      /* one decapsulation per spare pair */
+    s_stats.matrix_hits++;
+    STATE_UNLOCK();
+    return 1;
+}
+
+static void mcache_fill(const uint8_t rho[32]) {
+    int k = -1;
+    STATE_LOCK();
+    for (int i = 0; i < WG_KEM_MCACHE && k < 0; i++)
+        if (s_mcache[i].state == MC_EMPTY) k = i;
+    for (int i = 0; i < WG_KEM_MCACHE; i++)     /* else the oldest unused one */
+        if (k < 0 ? s_mcache[i].state == MC_READY
+                  : (s_mcache[k].state == MC_READY && s_mcache[i].state == MC_READY && s_mcache[i].seq < s_mcache[k].seq))
+            k = i;
+    if (k >= 0) s_mcache[k].state = MC_WRITING;
+    STATE_UNLOCK();
+    if (k < 0) return;
+    if (!s_mcache[k].m) s_mcache[k].m = wg_kem_alloc(sizeof(mlk_polymat));
+    bool ok = s_mcache[k].m != NULL;
+    if (ok) {
+        memcpy(s_mcache[k].rho, rho, 32);
+        wg_mlkem_gen_matrix((mlk_polymat *)s_mcache[k].m, rho, 1);   /* mlk_gen_matrix */
+    }
+    STATE_LOCK();
+    s_mcache[k].state = ok ? MC_READY : MC_EMPTY;
+    s_mcache[k].seq = ++s_mcache_seq;
+    STATE_UNLOCK();
+}
 
 
 static void kem_run(kem_job_t *j) {

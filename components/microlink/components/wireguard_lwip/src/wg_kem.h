@@ -42,6 +42,7 @@ typedef struct {
     uint32_t min_us[WG_KEM_OP_COUNT];   /* wall time includes preemption; the minimum is nearest the compute cost */
     uint64_t total_us[WG_KEM_OP_COUNT];
     uint32_t spare_used;          /* initiations that took the pre-generated key pair */
+    uint32_t matrix_hits;         /* decapsulations that used the precomputed matrix */
     int8_t keccak_asm;            /* ESP32-S3 Keccak assembly: 1 in use, -1 rejected (C), 0 not run yet */
     uint32_t keccak_cycles_c, keccak_cycles_asm;   /* one permutation, measured at that check */
     uint32_t keccak_cycles_asm_int;                /* the same with the state in internal RAM */

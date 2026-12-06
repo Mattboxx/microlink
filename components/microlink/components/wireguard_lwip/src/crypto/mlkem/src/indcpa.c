@@ -235,6 +235,15 @@ void mlk_gen_matrix(mlk_polymat *a, const uint8_t seed[MLKEM_SYMBYTES],
   unsigned i, j;
   MLK_ALIGN uint8_t seed_ext[4][MLK_ALIGN_UP(MLKEM_SYMBYTES + 2)];
 
+#if defined(MLK_CONFIG_WG_MATRIX_CACHE)
+  /* Mattboxx patch (see ../README.md): a matrix computed ahead of time for
+   * this seed by wg_kem.c; the matrix is a public function of the seed. */
+  if (wg_mlkem_matrix_cached(a, seed, transposed))
+  {
+    return;
+  }
+#endif
+
   for (j = 0; j < 4; j++)
   {
     mlk_memcpy(seed_ext[j], seed, MLKEM_SYMBYTES);

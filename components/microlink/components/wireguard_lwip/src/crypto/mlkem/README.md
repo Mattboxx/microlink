@@ -11,7 +11,15 @@ ML-KEM-768 (FIPS 203) for the hybrid post-quantum WireGuard handshake
 
 Only the portable C subset is vendored: `mlkem_native.c`/`.h`, `src/*.c`,
 `src/*.h`, `src/*.inc` and `src/fips202/`. The architecture back-ends
-(`src/native`, `src/fips202/native`, assembly) are left out. Files are
-unmodified; build options live in `../../wg_mlkem_config.h` (parameter set
-768, `wg_mlkem` namespace, serial FIPS 202, heap temporaries, randomness from
-`wireguard_random_bytes`). An assembly back-end may be added later.
+(`src/native`, `src/fips202/native`, assembly) are left out. Build options
+live in `../../wg_mlkem_config.h` (parameter set 768, `wg_mlkem` namespace,
+serial FIPS 202, heap temporaries, randomness from `wireguard_random_bytes`,
+the ESP32-S3 Keccak assembly through the FIPS 202 native back-end interface in
+`../mlkem_xtensa/`).
+
+One local change (Mattboxx, 2026-12-06): `src/indcpa.c` `mlk_gen_matrix()`
+starts with a hook, compiled only with `MLK_CONFIG_WG_MATRIX_CACHE`, that
+copies a matrix `wg_kem.c` computed ahead of time for the same seed (the
+transposed matrix of the spare key pair, used again by decapsulation). The
+matrix is a public, deterministic function of the seed. All other files are
+unmodified.

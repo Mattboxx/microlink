@@ -392,6 +392,7 @@ typedef struct {
     uint32_t keccak_cycles_c, keccak_cycles_asm;   /* one Keccak-f[1600], measured at first use */
     uint32_t keccak_cycles_asm_int;                /* the same, state in internal RAM */
     uint32_t bench_gen_matrix, bench_ntt, bench_invntt;   /* cycles, measured once */
+    uint32_t spare_used, matrix_hits;   /* pre-generated key pairs taken; decapsulations with the precomputed matrix */
 } microlink_pq_stats_t;
 esp_err_t microlink_get_pq_stats(const microlink_t *ml, microlink_pq_stats_t *out);
 

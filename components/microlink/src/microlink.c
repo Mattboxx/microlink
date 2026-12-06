@@ -990,6 +990,8 @@ esp_err_t microlink_get_pq_stats(const microlink_t *ml, microlink_pq_stats_t *ou
     out->bench_gen_matrix = s.bench_gen_matrix;
     out->bench_ntt = s.bench_ntt;
     out->bench_invntt = s.bench_invntt;
+    out->spare_used = s.spare_used;
+    out->matrix_hits = s.matrix_hits;
     return ESP_OK;
 #else
     (void)ml;

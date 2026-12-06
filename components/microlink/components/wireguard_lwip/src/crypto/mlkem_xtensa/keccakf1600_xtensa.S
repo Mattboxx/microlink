@@ -30,1149 +30,1101 @@ wg_keccakf1600_xtensa:
 .Lkeccak_round2:
     l32i    a4, a2, 0
     l32i    a14, a2, 40
-    xor     a4, a4, a14
-    l32i    a14, a2, 80
+    l32i    a15, a2, 80
     xor     a4, a4, a14
     l32i    a14, a2, 120
+    xor     a4, a4, a15
+    l32i    a15, a2, 160
     xor     a4, a4, a14
-    l32i    a14, a2, 160
-    xor     a4, a4, a14
+    xor     a4, a4, a15
     l32i    a5, a2, 4
     l32i    a14, a2, 44
-    xor     a5, a5, a14
-    l32i    a14, a2, 84
+    l32i    a15, a2, 84
     xor     a5, a5, a14
     l32i    a14, a2, 124
+    xor     a5, a5, a15
+    l32i    a15, a2, 164
     xor     a5, a5, a14
-    l32i    a14, a2, 164
-    xor     a5, a5, a14
+    xor     a5, a5, a15
     l32i    a6, a2, 8
     l32i    a14, a2, 48
-    xor     a6, a6, a14
-    l32i    a14, a2, 88
+    l32i    a15, a2, 88
     xor     a6, a6, a14
     l32i    a14, a2, 128
+    xor     a6, a6, a15
+    l32i    a15, a2, 168
     xor     a6, a6, a14
-    l32i    a14, a2, 168
-    xor     a6, a6, a14
+    xor     a6, a6, a15
     l32i    a7, a2, 12
     l32i    a14, a2, 52
-    xor     a7, a7, a14
-    l32i    a14, a2, 92
+    l32i    a15, a2, 92
     xor     a7, a7, a14
     l32i    a14, a2, 132
+    xor     a7, a7, a15
+    l32i    a15, a2, 172
     xor     a7, a7, a14
-    l32i    a14, a2, 172
-    xor     a7, a7, a14
+    xor     a7, a7, a15
     l32i    a8, a2, 16
     l32i    a14, a2, 56
-    xor     a8, a8, a14
-    l32i    a14, a2, 96
+    l32i    a15, a2, 96
     xor     a8, a8, a14
     l32i    a14, a2, 136
+    xor     a8, a8, a15
+    l32i    a15, a2, 176
     xor     a8, a8, a14
-    l32i    a14, a2, 176
-    xor     a8, a8, a14
+    xor     a8, a8, a15
     l32i    a9, a2, 20
     l32i    a14, a2, 60
-    xor     a9, a9, a14
-    l32i    a14, a2, 100
+    l32i    a15, a2, 100
     xor     a9, a9, a14
     l32i    a14, a2, 140
+    xor     a9, a9, a15
+    l32i    a15, a2, 180
     xor     a9, a9, a14
-    l32i    a14, a2, 180
-    xor     a9, a9, a14
+    xor     a9, a9, a15
     l32i    a10, a2, 24
     l32i    a14, a2, 64
-    xor     a10, a10, a14
-    l32i    a14, a2, 104
+    l32i    a15, a2, 104
     xor     a10, a10, a14
     l32i    a14, a2, 144
+    xor     a10, a10, a15
+    l32i    a15, a2, 184
     xor     a10, a10, a14
-    l32i    a14, a2, 184
-    xor     a10, a10, a14
+    xor     a10, a10, a15
     l32i    a11, a2, 28
     l32i    a14, a2, 68
-    xor     a11, a11, a14
-    l32i    a14, a2, 108
+    l32i    a15, a2, 108
     xor     a11, a11, a14
     l32i    a14, a2, 148
+    xor     a11, a11, a15
+    l32i    a15, a2, 188
     xor     a11, a11, a14
-    l32i    a14, a2, 188
-    xor     a11, a11, a14
+    xor     a11, a11, a15
     l32i    a12, a2, 32
     l32i    a14, a2, 72
-    xor     a12, a12, a14
-    l32i    a14, a2, 112
+    l32i    a15, a2, 112
     xor     a12, a12, a14
     l32i    a14, a2, 152
+    xor     a12, a12, a15
+    l32i    a15, a2, 192
     xor     a12, a12, a14
-    l32i    a14, a2, 192
-    xor     a12, a12, a14
+    xor     a12, a12, a15
     l32i    a13, a2, 36
     l32i    a14, a2, 76
-    xor     a13, a13, a14
-    l32i    a14, a2, 116
+    l32i    a15, a2, 116
     xor     a13, a13, a14
     l32i    a14, a2, 156
+    xor     a13, a13, a15
+    l32i    a15, a2, 196
     xor     a13, a13, a14
-    l32i    a14, a2, 196
-    xor     a13, a13, a14
+    xor     a13, a13, a15
     ssai    31
     src     a14, a6, a7
-    xor     a14, a14, a12
-    s32i    a14, a1, 200
     src     a15, a7, a6
+    xor     a14, a14, a12
     xor     a15, a15, a13
+    s32i    a14, a1, 200
     s32i    a15, a1, 204
     src     a14, a8, a9
-    xor     a14, a14, a4
-    s32i    a14, a1, 208
     src     a15, a9, a8
+    xor     a14, a14, a4
     xor     a15, a15, a5
+    s32i    a14, a1, 208
     s32i    a15, a1, 212
     src     a14, a10, a11
-    xor     a14, a14, a6
-    s32i    a14, a1, 216
     src     a15, a11, a10
+    xor     a14, a14, a6
     xor     a15, a15, a7
+    s32i    a14, a1, 216
     s32i    a15, a1, 220
     src     a14, a12, a13
-    xor     a14, a14, a8
-    s32i    a14, a1, 224
     src     a15, a13, a12
+    xor     a14, a14, a8
     xor     a15, a15, a9
+    s32i    a14, a1, 224
     s32i    a15, a1, 228
     src     a14, a4, a5
-    xor     a14, a14, a10
-    s32i    a14, a1, 232
     src     a15, a5, a4
+    xor     a14, a14, a10
     xor     a15, a15, a11
+    s32i    a14, a1, 232
     s32i    a15, a1, 236
     l32i    a4, a2, 0
-    l32i    a14, a1, 200
-    xor     a4, a4, a14
     l32i    a5, a2, 4
-    l32i    a14, a1, 204
-    xor     a5, a5, a14
-    l32i    a6, a2, 48
-    l32i    a14, a1, 208
-    xor     a6, a6, a14
-    l32i    a7, a2, 52
-    l32i    a14, a1, 212
-    xor     a7, a7, a14
+    l32i    a6, a1, 200
+    l32i    a7, a1, 204
+    xor     a4, a4, a6
+    xor     a5, a5, a7
+    l32i    a8, a2, 48
+    l32i    a9, a2, 52
+    l32i    a10, a1, 208
+    l32i    a11, a1, 212
     ssai    20
-    src     a14, a6, a7
-    src     a6, a7, a6
-    mov     a7, a14
-    l32i    a8, a2, 96
+    xor     a8, a8, a10
+    xor     a9, a9, a11
+    src     a10, a8, a9
+    src     a8, a9, a8
+    l32i    a12, a2, 96
+    l32i    a13, a2, 100
     l32i    a14, a1, 216
-    xor     a8, a8, a14
-    l32i    a9, a2, 100
-    l32i    a14, a1, 220
-    xor     a9, a9, a14
+    l32i    a15, a1, 220
     ssai    21
-    src     a14, a8, a9
-    src     a8, a9, a8
-    mov     a9, a14
-    l32i    a10, a2, 144
-    l32i    a14, a1, 224
-    xor     a10, a10, a14
-    l32i    a11, a2, 148
-    l32i    a14, a1, 228
-    xor     a11, a11, a14
+    xor     a12, a12, a14
+    xor     a13, a13, a15
+    src     a14, a12, a13
+    src     a12, a13, a12
+    l32i    a6, a2, 144
+    l32i    a7, a2, 148
+    l32i    a9, a1, 224
+    l32i    a11, a1, 228
     ssai    11
-    src     a14, a11, a10
-    src     a10, a10, a11
-    mov     a11, a14
-    l32i    a12, a2, 192
-    l32i    a14, a1, 232
-    xor     a12, a12, a14
-    l32i    a13, a2, 196
-    l32i    a14, a1, 236
-    xor     a13, a13, a14
+    xor     a6, a6, a9
+    xor     a7, a7, a11
+    src     a9, a7, a6
+    src     a6, a6, a7
+    l32i    a13, a2, 192
+    l32i    a15, a2, 196
+    l32i    a7, a1, 232
+    l32i    a11, a1, 236
     ssai    18
-    src     a14, a13, a12
-    src     a12, a12, a13
-    mov     a13, a14
-    and     a14, a6, a8
-    xor     a14, a14, a8
-    xor     a14, a14, a4
-    l32i    a15, a3, 0
-    xor     a14, a14, a15
-    s32i    a14, a1, 0
-    and     a14, a7, a9
-    xor     a14, a14, a9
-    xor     a14, a14, a5
-    l32i    a15, a3, 4
-    xor     a14, a14, a15
-    s32i    a14, a1, 4
-    and     a14, a8, a10
-    xor     a14, a14, a10
-    xor     a14, a14, a6
-    s32i    a14, a1, 8
-    and     a14, a9, a11
-    xor     a14, a14, a11
-    xor     a14, a14, a7
-    s32i    a14, a1, 12
-    and     a14, a10, a12
-    xor     a14, a14, a12
-    xor     a14, a14, a8
-    s32i    a14, a1, 16
-    and     a14, a11, a13
-    xor     a14, a14, a13
-    xor     a14, a14, a9
-    s32i    a14, a1, 20
-    and     a14, a12, a4
-    xor     a14, a14, a4
-    xor     a14, a14, a10
-    s32i    a14, a1, 24
-    and     a14, a13, a5
-    xor     a14, a14, a5
-    xor     a14, a14, a11
-    s32i    a14, a1, 28
-    and     a14, a4, a6
-    xor     a14, a14, a6
-    xor     a14, a14, a12
-    s32i    a14, a1, 32
-    and     a14, a5, a7
-    xor     a14, a14, a7
-    xor     a14, a14, a13
-    s32i    a14, a1, 36
+    xor     a13, a13, a7
+    xor     a15, a15, a11
+    src     a7, a15, a13
+    src     a13, a13, a15
+    l32i    a11, a3, 0
+    and     a15, a8, a12
+    xor     a15, a15, a12
+    xor     a15, a15, a4
+    xor     a15, a15, a11
+    l32i    a11, a3, 4
+    s32i    a15, a1, 0
+    and     a15, a10, a14
+    xor     a15, a15, a14
+    xor     a15, a15, a5
+    xor     a15, a15, a11
+    s32i    a15, a1, 4
+    and     a15, a12, a6
+    xor     a15, a15, a6
+    xor     a15, a15, a8
+    s32i    a15, a1, 8
+    and     a15, a14, a9
+    xor     a15, a15, a9
+    xor     a15, a15, a10
+    s32i    a15, a1, 12
+    and     a15, a6, a13
+    xor     a15, a15, a13
+    xor     a15, a15, a12
+    s32i    a15, a1, 16
+    and     a15, a9, a7
+    xor     a15, a15, a7
+    xor     a15, a15, a14
+    s32i    a15, a1, 20
+    and     a15, a13, a4
+    xor     a15, a15, a4
+    xor     a15, a15, a6
+    s32i    a15, a1, 24
+    and     a15, a7, a5
+    xor     a15, a15, a5
+    xor     a15, a15, a9
+    s32i    a15, a1, 28
+    and     a15, a4, a8
+    xor     a15, a15, a8
+    xor     a15, a15, a13
+    s32i    a15, a1, 32
+    and     a15, a5, a10
+    xor     a15, a15, a10
+    xor     a15, a15, a7
+    s32i    a15, a1, 36
     l32i    a4, a2, 24
-    l32i    a14, a1, 224
-    xor     a4, a4, a14
     l32i    a5, a2, 28
-    l32i    a14, a1, 228
-    xor     a5, a5, a14
+    l32i    a6, a1, 224
+    l32i    a7, a1, 228
     ssai    4
-    src     a14, a5, a4
+    xor     a4, a4, a6
+    xor     a5, a5, a7
+    src     a6, a5, a4
     src     a4, a4, a5
-    mov     a5, a14
-    l32i    a6, a2, 72
-    l32i    a14, a1, 232
-    xor     a6, a6, a14
-    l32i    a7, a2, 76
-    l32i    a14, a1, 236
-    xor     a7, a7, a14
+    l32i    a8, a2, 72
+    l32i    a9, a2, 76
+    l32i    a10, a1, 232
+    l32i    a11, a1, 236
     ssai    12
-    src     a14, a7, a6
-    src     a6, a6, a7
-    mov     a7, a14
-    l32i    a8, a2, 80
+    xor     a8, a8, a10
+    xor     a9, a9, a11
+    src     a10, a9, a8
+    src     a8, a8, a9
+    l32i    a12, a2, 80
+    l32i    a13, a2, 84
     l32i    a14, a1, 200
-    xor     a8, a8, a14
-    l32i    a9, a2, 84
-    l32i    a14, a1, 204
-    xor     a9, a9, a14
+    l32i    a15, a1, 204
     ssai    29
-    src     a14, a9, a8
-    src     a8, a8, a9
-    mov     a9, a14
-    l32i    a10, a2, 128
-    l32i    a14, a1, 208
-    xor     a10, a10, a14
-    l32i    a11, a2, 132
-    l32i    a14, a1, 212
-    xor     a11, a11, a14
+    xor     a12, a12, a14
+    xor     a13, a13, a15
+    src     a14, a13, a12
+    src     a12, a12, a13
+    l32i    a5, a2, 128
+    l32i    a7, a2, 132
+    l32i    a9, a1, 208
+    l32i    a11, a1, 212
     ssai    19
-    src     a14, a10, a11
-    src     a10, a11, a10
-    mov     a11, a14
-    l32i    a12, a2, 176
-    l32i    a14, a1, 216
-    xor     a12, a12, a14
-    l32i    a13, a2, 180
-    l32i    a14, a1, 220
-    xor     a13, a13, a14
+    xor     a5, a5, a9
+    xor     a7, a7, a11
+    src     a9, a5, a7
+    src     a5, a7, a5
+    l32i    a13, a2, 176
+    l32i    a15, a2, 180
+    l32i    a7, a1, 216
+    l32i    a11, a1, 220
     ssai    3
-    src     a14, a12, a13
-    src     a12, a13, a12
-    mov     a13, a14
-    and     a14, a6, a8
-    xor     a14, a14, a8
-    xor     a14, a14, a4
-    s32i    a14, a1, 40
-    and     a14, a7, a9
-    xor     a14, a14, a9
-    xor     a14, a14, a5
-    s32i    a14, a1, 44
-    and     a14, a8, a10
-    xor     a14, a14, a10
-    xor     a14, a14, a6
-    s32i    a14, a1, 48
-    and     a14, a9, a11
-    xor     a14, a14, a11
-    xor     a14, a14, a7
-    s32i    a14, a1, 52
-    and     a14, a10, a12
-    xor     a14, a14, a12
-    xor     a14, a14, a8
-    s32i    a14, a1, 56
-    and     a14, a11, a13
-    xor     a14, a14, a13
-    xor     a14, a14, a9
-    s32i    a14, a1, 60
-    and     a14, a12, a4
-    xor     a14, a14, a4
-    xor     a14, a14, a10
-    s32i    a14, a1, 64
-    and     a14, a13, a5
-    xor     a14, a14, a5
-    xor     a14, a14, a11
-    s32i    a14, a1, 68
-    and     a14, a4, a6
-    xor     a14, a14, a6
-    xor     a14, a14, a12
-    s32i    a14, a1, 72
-    and     a14, a5, a7
-    xor     a14, a14, a7
-    xor     a14, a14, a13
-    s32i    a14, a1, 76
+    xor     a13, a13, a7
+    xor     a15, a15, a11
+    src     a7, a13, a15
+    src     a13, a15, a13
+    and     a15, a8, a12
+    xor     a15, a15, a12
+    xor     a15, a15, a4
+    s32i    a15, a1, 40
+    and     a15, a10, a14
+    xor     a15, a15, a14
+    xor     a15, a15, a6
+    s32i    a15, a1, 44
+    and     a15, a12, a5
+    xor     a15, a15, a5
+    xor     a15, a15, a8
+    s32i    a15, a1, 48
+    and     a15, a14, a9
+    xor     a15, a15, a9
+    xor     a15, a15, a10
+    s32i    a15, a1, 52
+    and     a15, a5, a13
+    xor     a15, a15, a13
+    xor     a15, a15, a12
+    s32i    a15, a1, 56
+    and     a15, a9, a7
+    xor     a15, a15, a7
+    xor     a15, a15, a14
+    s32i    a15, a1, 60
+    and     a15, a13, a4
+    xor     a15, a15, a4
+    xor     a15, a15, a5
+    s32i    a15, a1, 64
+    and     a15, a7, a6
+    xor     a15, a15, a6
+    xor     a15, a15, a9
+    s32i    a15, a1, 68
+    and     a15, a4, a8
+    xor     a15, a15, a8
+    xor     a15, a15, a13
+    s32i    a15, a1, 72
+    and     a15, a6, a10
+    xor     a15, a15, a10
+    xor     a15, a15, a7
+    s32i    a15, a1, 76
     l32i    a4, a2, 8
-    l32i    a14, a1, 208
-    xor     a4, a4, a14
     l32i    a5, a2, 12
-    l32i    a14, a1, 212
-    xor     a5, a5, a14
+    l32i    a6, a1, 208
+    l32i    a7, a1, 212
     ssai    31
-    src     a14, a5, a4
+    xor     a4, a4, a6
+    xor     a5, a5, a7
+    src     a6, a5, a4
     src     a4, a4, a5
-    mov     a5, a14
-    l32i    a6, a2, 56
-    l32i    a14, a1, 216
-    xor     a6, a6, a14
-    l32i    a7, a2, 60
-    l32i    a14, a1, 220
-    xor     a7, a7, a14
+    l32i    a8, a2, 56
+    l32i    a9, a2, 60
+    l32i    a10, a1, 216
+    l32i    a11, a1, 220
     ssai    26
-    src     a14, a7, a6
-    src     a6, a6, a7
-    mov     a7, a14
-    l32i    a8, a2, 104
-    l32i    a14, a1, 224
-    xor     a8, a8, a14
-    l32i    a9, a2, 108
-    l32i    a14, a1, 228
-    xor     a9, a9, a14
-    ssai    7
-    src     a14, a9, a8
+    xor     a8, a8, a10
+    xor     a9, a9, a11
+    src     a10, a9, a8
     src     a8, a8, a9
-    mov     a9, a14
-    l32i    a10, a2, 152
-    l32i    a14, a1, 232
-    xor     a10, a10, a14
-    l32i    a11, a2, 156
-    l32i    a14, a1, 236
-    xor     a11, a11, a14
-    ssai    24
-    src     a14, a11, a10
-    src     a10, a10, a11
-    mov     a11, a14
-    l32i    a12, a2, 160
-    l32i    a14, a1, 200
+    l32i    a12, a2, 104
+    l32i    a13, a2, 108
+    l32i    a14, a1, 224
+    l32i    a15, a1, 228
+    ssai    7
     xor     a12, a12, a14
-    l32i    a13, a2, 164
-    l32i    a14, a1, 204
-    xor     a13, a13, a14
-    ssai    14
+    xor     a13, a13, a15
     src     a14, a13, a12
     src     a12, a12, a13
-    mov     a13, a14
-    and     a14, a6, a8
-    xor     a14, a14, a8
-    xor     a14, a14, a4
-    s32i    a14, a1, 80
-    and     a14, a7, a9
-    xor     a14, a14, a9
-    xor     a14, a14, a5
-    s32i    a14, a1, 84
-    and     a14, a8, a10
-    xor     a14, a14, a10
-    xor     a14, a14, a6
-    s32i    a14, a1, 88
-    and     a14, a9, a11
-    xor     a14, a14, a11
-    xor     a14, a14, a7
-    s32i    a14, a1, 92
-    and     a14, a10, a12
-    xor     a14, a14, a12
-    xor     a14, a14, a8
-    s32i    a14, a1, 96
-    and     a14, a11, a13
-    xor     a14, a14, a13
-    xor     a14, a14, a9
-    s32i    a14, a1, 100
-    and     a14, a12, a4
-    xor     a14, a14, a4
-    xor     a14, a14, a10
-    s32i    a14, a1, 104
-    and     a14, a13, a5
-    xor     a14, a14, a5
-    xor     a14, a14, a11
-    s32i    a14, a1, 108
-    and     a14, a4, a6
-    xor     a14, a14, a6
-    xor     a14, a14, a12
-    s32i    a14, a1, 112
-    and     a14, a5, a7
-    xor     a14, a14, a7
-    xor     a14, a14, a13
-    s32i    a14, a1, 116
+    l32i    a5, a2, 152
+    l32i    a7, a2, 156
+    l32i    a9, a1, 232
+    l32i    a11, a1, 236
+    ssai    24
+    xor     a5, a5, a9
+    xor     a7, a7, a11
+    src     a9, a7, a5
+    src     a5, a5, a7
+    l32i    a13, a2, 160
+    l32i    a15, a2, 164
+    l32i    a7, a1, 200
+    l32i    a11, a1, 204
+    ssai    14
+    xor     a13, a13, a7
+    xor     a15, a15, a11
+    src     a7, a15, a13
+    src     a13, a13, a15
+    and     a15, a8, a12
+    xor     a15, a15, a12
+    xor     a15, a15, a4
+    s32i    a15, a1, 80
+    and     a15, a10, a14
+    xor     a15, a15, a14
+    xor     a15, a15, a6
+    s32i    a15, a1, 84
+    and     a15, a12, a5
+    xor     a15, a15, a5
+    xor     a15, a15, a8
+    s32i    a15, a1, 88
+    and     a15, a14, a9
+    xor     a15, a15, a9
+    xor     a15, a15, a10
+    s32i    a15, a1, 92
+    and     a15, a5, a13
+    xor     a15, a15, a13
+    xor     a15, a15, a12
+    s32i    a15, a1, 96
+    and     a15, a9, a7
+    xor     a15, a15, a7
+    xor     a15, a15, a14
+    s32i    a15, a1, 100
+    and     a15, a13, a4
+    xor     a15, a15, a4
+    xor     a15, a15, a5
+    s32i    a15, a1, 104
+    and     a15, a7, a6
+    xor     a15, a15, a6
+    xor     a15, a15, a9
+    s32i    a15, a1, 108
+    and     a15, a4, a8
+    xor     a15, a15, a8
+    xor     a15, a15, a13
+    s32i    a15, a1, 112
+    and     a15, a6, a10
+    xor     a15, a15, a10
+    xor     a15, a15, a7
+    s32i    a15, a1, 116
     l32i    a4, a2, 32
-    l32i    a14, a1, 232
-    xor     a4, a4, a14
     l32i    a5, a2, 36
-    l32i    a14, a1, 236
-    xor     a5, a5, a14
+    l32i    a6, a1, 232
+    l32i    a7, a1, 236
     ssai    5
-    src     a14, a5, a4
+    xor     a4, a4, a6
+    xor     a5, a5, a7
+    src     a6, a5, a4
     src     a4, a4, a5
-    mov     a5, a14
-    l32i    a6, a2, 40
-    l32i    a14, a1, 200
-    xor     a6, a6, a14
-    l32i    a7, a2, 44
-    l32i    a14, a1, 204
-    xor     a7, a7, a14
+    l32i    a8, a2, 40
+    l32i    a9, a2, 44
+    l32i    a10, a1, 200
+    l32i    a11, a1, 204
     ssai    28
-    src     a14, a6, a7
-    src     a6, a7, a6
-    mov     a7, a14
-    l32i    a8, a2, 88
+    xor     a8, a8, a10
+    xor     a9, a9, a11
+    src     a10, a8, a9
+    src     a8, a9, a8
+    l32i    a12, a2, 88
+    l32i    a13, a2, 92
     l32i    a14, a1, 208
-    xor     a8, a8, a14
-    l32i    a9, a2, 92
-    l32i    a14, a1, 212
-    xor     a9, a9, a14
+    l32i    a15, a1, 212
     ssai    22
-    src     a14, a9, a8
-    src     a8, a8, a9
-    mov     a9, a14
-    l32i    a10, a2, 136
-    l32i    a14, a1, 216
-    xor     a10, a10, a14
-    l32i    a11, a2, 140
-    l32i    a14, a1, 220
-    xor     a11, a11, a14
-    ssai    17
-    src     a14, a11, a10
-    src     a10, a10, a11
-    mov     a11, a14
-    l32i    a12, a2, 184
-    l32i    a14, a1, 224
     xor     a12, a12, a14
-    l32i    a13, a2, 188
-    l32i    a14, a1, 228
-    xor     a13, a13, a14
+    xor     a13, a13, a15
+    src     a14, a13, a12
+    src     a12, a12, a13
+    l32i    a5, a2, 136
+    l32i    a7, a2, 140
+    l32i    a9, a1, 216
+    l32i    a11, a1, 220
+    ssai    17
+    xor     a5, a5, a9
+    xor     a7, a7, a11
+    src     a9, a7, a5
+    src     a5, a5, a7
+    l32i    a13, a2, 184
+    l32i    a15, a2, 188
+    l32i    a7, a1, 224
+    l32i    a11, a1, 228
     ssai    8
+    xor     a13, a13, a7
+    xor     a15, a15, a11
+    src     a7, a13, a15
+    src     a13, a15, a13
+    and     a15, a8, a12
+    xor     a15, a15, a12
+    xor     a15, a15, a4
+    s32i    a15, a1, 120
+    and     a15, a10, a14
+    xor     a15, a15, a14
+    xor     a15, a15, a6
+    s32i    a15, a1, 124
+    and     a15, a12, a5
+    xor     a15, a15, a5
+    xor     a15, a15, a8
+    s32i    a15, a1, 128
+    and     a15, a14, a9
+    xor     a15, a15, a9
+    xor     a15, a15, a10
+    s32i    a15, a1, 132
+    and     a15, a5, a13
+    xor     a15, a15, a13
+    xor     a15, a15, a12
+    s32i    a15, a1, 136
+    and     a15, a9, a7
+    xor     a15, a15, a7
+    xor     a15, a15, a14
+    s32i    a15, a1, 140
+    and     a15, a13, a4
+    xor     a15, a15, a4
+    xor     a15, a15, a5
+    s32i    a15, a1, 144
+    and     a15, a7, a6
+    xor     a15, a15, a6
+    xor     a15, a15, a9
+    s32i    a15, a1, 148
+    and     a15, a4, a8
+    xor     a15, a15, a8
+    xor     a15, a15, a13
+    s32i    a15, a1, 152
+    and     a15, a6, a10
+    xor     a15, a15, a10
+    xor     a15, a15, a7
+    s32i    a15, a1, 156
+    l32i    a4, a2, 16
+    l32i    a5, a2, 20
+    l32i    a6, a1, 216
+    l32i    a7, a1, 220
+    ssai    2
+    xor     a4, a4, a6
+    xor     a5, a5, a7
+    src     a6, a4, a5
+    src     a4, a5, a4
+    l32i    a8, a2, 64
+    l32i    a9, a2, 68
+    l32i    a10, a1, 224
+    l32i    a11, a1, 228
+    ssai    9
+    xor     a8, a8, a10
+    xor     a9, a9, a11
+    src     a10, a8, a9
+    src     a8, a9, a8
+    l32i    a12, a2, 112
+    l32i    a13, a2, 116
+    l32i    a14, a1, 232
+    l32i    a15, a1, 236
+    ssai    25
+    xor     a12, a12, a14
+    xor     a13, a13, a15
     src     a14, a12, a13
     src     a12, a13, a12
-    mov     a13, a14
-    and     a14, a6, a8
-    xor     a14, a14, a8
-    xor     a14, a14, a4
-    s32i    a14, a1, 120
-    and     a14, a7, a9
-    xor     a14, a14, a9
-    xor     a14, a14, a5
-    s32i    a14, a1, 124
-    and     a14, a8, a10
-    xor     a14, a14, a10
-    xor     a14, a14, a6
-    s32i    a14, a1, 128
-    and     a14, a9, a11
-    xor     a14, a14, a11
-    xor     a14, a14, a7
-    s32i    a14, a1, 132
-    and     a14, a10, a12
-    xor     a14, a14, a12
-    xor     a14, a14, a8
-    s32i    a14, a1, 136
-    and     a14, a11, a13
-    xor     a14, a14, a13
-    xor     a14, a14, a9
-    s32i    a14, a1, 140
-    and     a14, a12, a4
-    xor     a14, a14, a4
-    xor     a14, a14, a10
-    s32i    a14, a1, 144
-    and     a14, a13, a5
-    xor     a14, a14, a5
-    xor     a14, a14, a11
-    s32i    a14, a1, 148
-    and     a14, a4, a6
-    xor     a14, a14, a6
-    xor     a14, a14, a12
-    s32i    a14, a1, 152
-    and     a14, a5, a7
-    xor     a14, a14, a7
-    xor     a14, a14, a13
-    s32i    a14, a1, 156
-    l32i    a4, a2, 16
-    l32i    a14, a1, 216
-    xor     a4, a4, a14
-    l32i    a5, a2, 20
-    l32i    a14, a1, 220
-    xor     a5, a5, a14
-    ssai    2
-    src     a14, a4, a5
-    src     a4, a5, a4
-    mov     a5, a14
-    l32i    a6, a2, 64
-    l32i    a14, a1, 224
-    xor     a6, a6, a14
-    l32i    a7, a2, 68
-    l32i    a14, a1, 228
-    xor     a7, a7, a14
-    ssai    9
-    src     a14, a6, a7
-    src     a6, a7, a6
-    mov     a7, a14
-    l32i    a8, a2, 112
-    l32i    a14, a1, 232
-    xor     a8, a8, a14
-    l32i    a9, a2, 116
-    l32i    a14, a1, 236
-    xor     a9, a9, a14
-    ssai    25
-    src     a14, a8, a9
-    src     a8, a9, a8
-    mov     a9, a14
-    l32i    a10, a2, 120
-    l32i    a14, a1, 200
-    xor     a10, a10, a14
-    l32i    a11, a2, 124
-    l32i    a14, a1, 204
-    xor     a11, a11, a14
+    l32i    a5, a2, 120
+    l32i    a7, a2, 124
+    l32i    a9, a1, 200
+    l32i    a11, a1, 204
     ssai    23
-    src     a14, a10, a11
-    src     a10, a11, a10
-    mov     a11, a14
-    l32i    a12, a2, 168
-    l32i    a14, a1, 208
-    xor     a12, a12, a14
-    l32i    a13, a2, 172
-    l32i    a14, a1, 212
-    xor     a13, a13, a14
+    xor     a5, a5, a9
+    xor     a7, a7, a11
+    src     a9, a5, a7
+    src     a5, a7, a5
+    l32i    a13, a2, 168
+    l32i    a15, a2, 172
+    l32i    a7, a1, 208
+    l32i    a11, a1, 212
     ssai    30
-    src     a14, a13, a12
-    src     a12, a12, a13
-    mov     a13, a14
-    and     a14, a6, a8
-    xor     a14, a14, a8
-    xor     a14, a14, a4
-    s32i    a14, a1, 160
-    and     a14, a7, a9
-    xor     a14, a14, a9
-    xor     a14, a14, a5
-    s32i    a14, a1, 164
-    and     a14, a8, a10
-    xor     a14, a14, a10
-    xor     a14, a14, a6
-    s32i    a14, a1, 168
-    and     a14, a9, a11
-    xor     a14, a14, a11
-    xor     a14, a14, a7
-    s32i    a14, a1, 172
-    and     a14, a10, a12
-    xor     a14, a14, a12
-    xor     a14, a14, a8
-    s32i    a14, a1, 176
-    and     a14, a11, a13
-    xor     a14, a14, a13
-    xor     a14, a14, a9
-    s32i    a14, a1, 180
-    and     a14, a12, a4
-    xor     a14, a14, a4
-    xor     a14, a14, a10
-    s32i    a14, a1, 184
-    and     a14, a13, a5
-    xor     a14, a14, a5
-    xor     a14, a14, a11
-    s32i    a14, a1, 188
-    and     a14, a4, a6
-    xor     a14, a14, a6
-    xor     a14, a14, a12
-    s32i    a14, a1, 192
-    and     a14, a5, a7
-    xor     a14, a14, a7
-    xor     a14, a14, a13
-    s32i    a14, a1, 196
+    xor     a13, a13, a7
+    xor     a15, a15, a11
+    src     a7, a15, a13
+    src     a13, a13, a15
+    and     a15, a8, a12
+    xor     a15, a15, a12
+    xor     a15, a15, a4
+    s32i    a15, a1, 160
+    and     a15, a10, a14
+    xor     a15, a15, a14
+    xor     a15, a15, a6
+    s32i    a15, a1, 164
+    and     a15, a12, a5
+    xor     a15, a15, a5
+    xor     a15, a15, a8
+    s32i    a15, a1, 168
+    and     a15, a14, a9
+    xor     a15, a15, a9
+    xor     a15, a15, a10
+    s32i    a15, a1, 172
+    and     a15, a5, a13
+    xor     a15, a15, a13
+    xor     a15, a15, a12
+    s32i    a15, a1, 176
+    and     a15, a9, a7
+    xor     a15, a15, a7
+    xor     a15, a15, a14
+    s32i    a15, a1, 180
+    and     a15, a13, a4
+    xor     a15, a15, a4
+    xor     a15, a15, a5
+    s32i    a15, a1, 184
+    and     a15, a7, a6
+    xor     a15, a15, a6
+    xor     a15, a15, a9
+    s32i    a15, a1, 188
+    and     a15, a4, a8
+    xor     a15, a15, a8
+    xor     a15, a15, a13
+    s32i    a15, a1, 192
+    and     a15, a6, a10
+    xor     a15, a15, a10
+    xor     a15, a15, a7
+    s32i    a15, a1, 196
     addi    a3, a3, 8
     l32i    a4, a1, 0
     l32i    a14, a1, 40
-    xor     a4, a4, a14
-    l32i    a14, a1, 80
+    l32i    a15, a1, 80
     xor     a4, a4, a14
     l32i    a14, a1, 120
+    xor     a4, a4, a15
+    l32i    a15, a1, 160
     xor     a4, a4, a14
-    l32i    a14, a1, 160
-    xor     a4, a4, a14
+    xor     a4, a4, a15
     l32i    a5, a1, 4
     l32i    a14, a1, 44
-    xor     a5, a5, a14
-    l32i    a14, a1, 84
+    l32i    a15, a1, 84
     xor     a5, a5, a14
     l32i    a14, a1, 124
+    xor     a5, a5, a15
+    l32i    a15, a1, 164
     xor     a5, a5, a14
-    l32i    a14, a1, 164
-    xor     a5, a5, a14
+    xor     a5, a5, a15
     l32i    a6, a1, 8
     l32i    a14, a1, 48
-    xor     a6, a6, a14
-    l32i    a14, a1, 88
+    l32i    a15, a1, 88
     xor     a6, a6, a14
     l32i    a14, a1, 128
+    xor     a6, a6, a15
+    l32i    a15, a1, 168
     xor     a6, a6, a14
-    l32i    a14, a1, 168
-    xor     a6, a6, a14
+    xor     a6, a6, a15
     l32i    a7, a1, 12
     l32i    a14, a1, 52
-    xor     a7, a7, a14
-    l32i    a14, a1, 92
+    l32i    a15, a1, 92
     xor     a7, a7, a14
     l32i    a14, a1, 132
+    xor     a7, a7, a15
+    l32i    a15, a1, 172
     xor     a7, a7, a14
-    l32i    a14, a1, 172
-    xor     a7, a7, a14
+    xor     a7, a7, a15
     l32i    a8, a1, 16
     l32i    a14, a1, 56
-    xor     a8, a8, a14
-    l32i    a14, a1, 96
+    l32i    a15, a1, 96
     xor     a8, a8, a14
     l32i    a14, a1, 136
+    xor     a8, a8, a15
+    l32i    a15, a1, 176
     xor     a8, a8, a14
-    l32i    a14, a1, 176
-    xor     a8, a8, a14
+    xor     a8, a8, a15
     l32i    a9, a1, 20
     l32i    a14, a1, 60
-    xor     a9, a9, a14
-    l32i    a14, a1, 100
+    l32i    a15, a1, 100
     xor     a9, a9, a14
     l32i    a14, a1, 140
+    xor     a9, a9, a15
+    l32i    a15, a1, 180
     xor     a9, a9, a14
-    l32i    a14, a1, 180
-    xor     a9, a9, a14
+    xor     a9, a9, a15
     l32i    a10, a1, 24
     l32i    a14, a1, 64
-    xor     a10, a10, a14
-    l32i    a14, a1, 104
+    l32i    a15, a1, 104
     xor     a10, a10, a14
     l32i    a14, a1, 144
+    xor     a10, a10, a15
+    l32i    a15, a1, 184
     xor     a10, a10, a14
-    l32i    a14, a1, 184
-    xor     a10, a10, a14
+    xor     a10, a10, a15
     l32i    a11, a1, 28
     l32i    a14, a1, 68
-    xor     a11, a11, a14
-    l32i    a14, a1, 108
+    l32i    a15, a1, 108
     xor     a11, a11, a14
     l32i    a14, a1, 148
+    xor     a11, a11, a15
+    l32i    a15, a1, 188
     xor     a11, a11, a14
-    l32i    a14, a1, 188
-    xor     a11, a11, a14
+    xor     a11, a11, a15
     l32i    a12, a1, 32
     l32i    a14, a1, 72
-    xor     a12, a12, a14
-    l32i    a14, a1, 112
+    l32i    a15, a1, 112
     xor     a12, a12, a14
     l32i    a14, a1, 152
+    xor     a12, a12, a15
+    l32i    a15, a1, 192
     xor     a12, a12, a14
-    l32i    a14, a1, 192
-    xor     a12, a12, a14
+    xor     a12, a12, a15
     l32i    a13, a1, 36
     l32i    a14, a1, 76
-    xor     a13, a13, a14
-    l32i    a14, a1, 116
+    l32i    a15, a1, 116
     xor     a13, a13, a14
     l32i    a14, a1, 156
+    xor     a13, a13, a15
+    l32i    a15, a1, 196
     xor     a13, a13, a14
-    l32i    a14, a1, 196
-    xor     a13, a13, a14
+    xor     a13, a13, a15
     ssai    31
     src     a14, a6, a7
-    xor     a14, a14, a12
-    s32i    a14, a1, 200
     src     a15, a7, a6
+    xor     a14, a14, a12
     xor     a15, a15, a13
+    s32i    a14, a1, 200
     s32i    a15, a1, 204
     src     a14, a8, a9
-    xor     a14, a14, a4
-    s32i    a14, a1, 208
     src     a15, a9, a8
+    xor     a14, a14, a4
     xor     a15, a15, a5
+    s32i    a14, a1, 208
     s32i    a15, a1, 212
     src     a14, a10, a11
-    xor     a14, a14, a6
-    s32i    a14, a1, 216
     src     a15, a11, a10
+    xor     a14, a14, a6
     xor     a15, a15, a7
+    s32i    a14, a1, 216
     s32i    a15, a1, 220
     src     a14, a12, a13
-    xor     a14, a14, a8
-    s32i    a14, a1, 224
     src     a15, a13, a12
+    xor     a14, a14, a8
     xor     a15, a15, a9
+    s32i    a14, a1, 224
     s32i    a15, a1, 228
     src     a14, a4, a5
-    xor     a14, a14, a10
-    s32i    a14, a1, 232
     src     a15, a5, a4
+    xor     a14, a14, a10
     xor     a15, a15, a11
+    s32i    a14, a1, 232
     s32i    a15, a1, 236
     l32i    a4, a1, 0
-    l32i    a14, a1, 200
-    xor     a4, a4, a14
     l32i    a5, a1, 4
-    l32i    a14, a1, 204
-    xor     a5, a5, a14
-    l32i    a6, a1, 48
-    l32i    a14, a1, 208
-    xor     a6, a6, a14
-    l32i    a7, a1, 52
-    l32i    a14, a1, 212
-    xor     a7, a7, a14
+    l32i    a6, a1, 200
+    l32i    a7, a1, 204
+    xor     a4, a4, a6
+    xor     a5, a5, a7
+    l32i    a8, a1, 48
+    l32i    a9, a1, 52
+    l32i    a10, a1, 208
+    l32i    a11, a1, 212
     ssai    20
-    src     a14, a6, a7
-    src     a6, a7, a6
-    mov     a7, a14
-    l32i    a8, a1, 96
+    xor     a8, a8, a10
+    xor     a9, a9, a11
+    src     a10, a8, a9
+    src     a8, a9, a8
+    l32i    a12, a1, 96
+    l32i    a13, a1, 100
     l32i    a14, a1, 216
-    xor     a8, a8, a14
-    l32i    a9, a1, 100
-    l32i    a14, a1, 220
-    xor     a9, a9, a14
+    l32i    a15, a1, 220
     ssai    21
-    src     a14, a8, a9
-    src     a8, a9, a8
-    mov     a9, a14
-    l32i    a10, a1, 144
-    l32i    a14, a1, 224
-    xor     a10, a10, a14
-    l32i    a11, a1, 148
-    l32i    a14, a1, 228
-    xor     a11, a11, a14
+    xor     a12, a12, a14
+    xor     a13, a13, a15
+    src     a14, a12, a13
+    src     a12, a13, a12
+    l32i    a6, a1, 144
+    l32i    a7, a1, 148
+    l32i    a9, a1, 224
+    l32i    a11, a1, 228
     ssai    11
-    src     a14, a11, a10
-    src     a10, a10, a11
-    mov     a11, a14
-    l32i    a12, a1, 192
-    l32i    a14, a1, 232
-    xor     a12, a12, a14
-    l32i    a13, a1, 196
-    l32i    a14, a1, 236
-    xor     a13, a13, a14
+    xor     a6, a6, a9
+    xor     a7, a7, a11
+    src     a9, a7, a6
+    src     a6, a6, a7
+    l32i    a13, a1, 192
+    l32i    a15, a1, 196
+    l32i    a7, a1, 232
+    l32i    a11, a1, 236
     ssai    18
-    src     a14, a13, a12
-    src     a12, a12, a13
-    mov     a13, a14
-    and     a14, a6, a8
-    xor     a14, a14, a8
-    xor     a14, a14, a4
-    l32i    a15, a3, 0
-    xor     a14, a14, a15
-    s32i    a14, a2, 0
-    and     a14, a7, a9
-    xor     a14, a14, a9
-    xor     a14, a14, a5
-    l32i    a15, a3, 4
-    xor     a14, a14, a15
-    s32i    a14, a2, 4
-    and     a14, a8, a10
-    xor     a14, a14, a10
-    xor     a14, a14, a6
-    s32i    a14, a2, 8
-    and     a14, a9, a11
-    xor     a14, a14, a11
-    xor     a14, a14, a7
-    s32i    a14, a2, 12
-    and     a14, a10, a12
-    xor     a14, a14, a12
-    xor     a14, a14, a8
-    s32i    a14, a2, 16
-    and     a14, a11, a13
-    xor     a14, a14, a13
-    xor     a14, a14, a9
-    s32i    a14, a2, 20
-    and     a14, a12, a4
-    xor     a14, a14, a4
-    xor     a14, a14, a10
-    s32i    a14, a2, 24
-    and     a14, a13, a5
-    xor     a14, a14, a5
-    xor     a14, a14, a11
-    s32i    a14, a2, 28
-    and     a14, a4, a6
-    xor     a14, a14, a6
-    xor     a14, a14, a12
-    s32i    a14, a2, 32
-    and     a14, a5, a7
-    xor     a14, a14, a7
-    xor     a14, a14, a13
-    s32i    a14, a2, 36
+    xor     a13, a13, a7
+    xor     a15, a15, a11
+    src     a7, a15, a13
+    src     a13, a13, a15
+    l32i    a11, a3, 0
+    and     a15, a8, a12
+    xor     a15, a15, a12
+    xor     a15, a15, a4
+    xor     a15, a15, a11
+    l32i    a11, a3, 4
+    s32i    a15, a2, 0
+    and     a15, a10, a14
+    xor     a15, a15, a14
+    xor     a15, a15, a5
+    xor     a15, a15, a11
+    s32i    a15, a2, 4
+    and     a15, a12, a6
+    xor     a15, a15, a6
+    xor     a15, a15, a8
+    s32i    a15, a2, 8
+    and     a15, a14, a9
+    xor     a15, a15, a9
+    xor     a15, a15, a10
+    s32i    a15, a2, 12
+    and     a15, a6, a13
+    xor     a15, a15, a13
+    xor     a15, a15, a12
+    s32i    a15, a2, 16
+    and     a15, a9, a7
+    xor     a15, a15, a7
+    xor     a15, a15, a14
+    s32i    a15, a2, 20
+    and     a15, a13, a4
+    xor     a15, a15, a4
+    xor     a15, a15, a6
+    s32i    a15, a2, 24
+    and     a15, a7, a5
+    xor     a15, a15, a5
+    xor     a15, a15, a9
+    s32i    a15, a2, 28
+    and     a15, a4, a8
+    xor     a15, a15, a8
+    xor     a15, a15, a13
+    s32i    a15, a2, 32
+    and     a15, a5, a10
+    xor     a15, a15, a10
+    xor     a15, a15, a7
+    s32i    a15, a2, 36
     l32i    a4, a1, 24
-    l32i    a14, a1, 224
-    xor     a4, a4, a14
     l32i    a5, a1, 28
-    l32i    a14, a1, 228
-    xor     a5, a5, a14
+    l32i    a6, a1, 224
+    l32i    a7, a1, 228
     ssai    4
-    src     a14, a5, a4
+    xor     a4, a4, a6
+    xor     a5, a5, a7
+    src     a6, a5, a4
     src     a4, a4, a5
-    mov     a5, a14
-    l32i    a6, a1, 72
-    l32i    a14, a1, 232
-    xor     a6, a6, a14
-    l32i    a7, a1, 76
-    l32i    a14, a1, 236
-    xor     a7, a7, a14
+    l32i    a8, a1, 72
+    l32i    a9, a1, 76
+    l32i    a10, a1, 232
+    l32i    a11, a1, 236
     ssai    12
-    src     a14, a7, a6
-    src     a6, a6, a7
-    mov     a7, a14
-    l32i    a8, a1, 80
+    xor     a8, a8, a10
+    xor     a9, a9, a11
+    src     a10, a9, a8
+    src     a8, a8, a9
+    l32i    a12, a1, 80
+    l32i    a13, a1, 84
     l32i    a14, a1, 200
-    xor     a8, a8, a14
-    l32i    a9, a1, 84
-    l32i    a14, a1, 204
-    xor     a9, a9, a14
+    l32i    a15, a1, 204
     ssai    29
-    src     a14, a9, a8
-    src     a8, a8, a9
-    mov     a9, a14
-    l32i    a10, a1, 128
-    l32i    a14, a1, 208
-    xor     a10, a10, a14
-    l32i    a11, a1, 132
-    l32i    a14, a1, 212
-    xor     a11, a11, a14
+    xor     a12, a12, a14
+    xor     a13, a13, a15
+    src     a14, a13, a12
+    src     a12, a12, a13
+    l32i    a5, a1, 128
+    l32i    a7, a1, 132
+    l32i    a9, a1, 208
+    l32i    a11, a1, 212
     ssai    19
-    src     a14, a10, a11
-    src     a10, a11, a10
-    mov     a11, a14
-    l32i    a12, a1, 176
-    l32i    a14, a1, 216
-    xor     a12, a12, a14
-    l32i    a13, a1, 180
-    l32i    a14, a1, 220
-    xor     a13, a13, a14
+    xor     a5, a5, a9
+    xor     a7, a7, a11
+    src     a9, a5, a7
+    src     a5, a7, a5
+    l32i    a13, a1, 176
+    l32i    a15, a1, 180
+    l32i    a7, a1, 216
+    l32i    a11, a1, 220
     ssai    3
-    src     a14, a12, a13
-    src     a12, a13, a12
-    mov     a13, a14
-    and     a14, a6, a8
-    xor     a14, a14, a8
-    xor     a14, a14, a4
-    s32i    a14, a2, 40
-    and     a14, a7, a9
-    xor     a14, a14, a9
-    xor     a14, a14, a5
-    s32i    a14, a2, 44
-    and     a14, a8, a10
-    xor     a14, a14, a10
-    xor     a14, a14, a6
-    s32i    a14, a2, 48
-    and     a14, a9, a11
-    xor     a14, a14, a11
-    xor     a14, a14, a7
-    s32i    a14, a2, 52
-    and     a14, a10, a12
-    xor     a14, a14, a12
-    xor     a14, a14, a8
-    s32i    a14, a2, 56
-    and     a14, a11, a13
-    xor     a14, a14, a13
-    xor     a14, a14, a9
-    s32i    a14, a2, 60
-    and     a14, a12, a4
-    xor     a14, a14, a4
-    xor     a14, a14, a10
-    s32i    a14, a2, 64
-    and     a14, a13, a5
-    xor     a14, a14, a5
-    xor     a14, a14, a11
-    s32i    a14, a2, 68
-    and     a14, a4, a6
-    xor     a14, a14, a6
-    xor     a14, a14, a12
-    s32i    a14, a2, 72
-    and     a14, a5, a7
-    xor     a14, a14, a7
-    xor     a14, a14, a13
-    s32i    a14, a2, 76
+    xor     a13, a13, a7
+    xor     a15, a15, a11
+    src     a7, a13, a15
+    src     a13, a15, a13
+    and     a15, a8, a12
+    xor     a15, a15, a12
+    xor     a15, a15, a4
+    s32i    a15, a2, 40
+    and     a15, a10, a14
+    xor     a15, a15, a14
+    xor     a15, a15, a6
+    s32i    a15, a2, 44
+    and     a15, a12, a5
+    xor     a15, a15, a5
+    xor     a15, a15, a8
+    s32i    a15, a2, 48
+    and     a15, a14, a9
+    xor     a15, a15, a9
+    xor     a15, a15, a10
+    s32i    a15, a2, 52
+    and     a15, a5, a13
+    xor     a15, a15, a13
+    xor     a15, a15, a12
+    s32i    a15, a2, 56
+    and     a15, a9, a7
+    xor     a15, a15, a7
+    xor     a15, a15, a14
+    s32i    a15, a2, 60
+    and     a15, a13, a4
+    xor     a15, a15, a4
+    xor     a15, a15, a5
+    s32i    a15, a2, 64
+    and     a15, a7, a6
+    xor     a15, a15, a6
+    xor     a15, a15, a9
+    s32i    a15, a2, 68
+    and     a15, a4, a8
+    xor     a15, a15, a8
+    xor     a15, a15, a13
+    s32i    a15, a2, 72
+    and     a15, a6, a10
+    xor     a15, a15, a10
+    xor     a15, a15, a7
+    s32i    a15, a2, 76
     l32i    a4, a1, 8
-    l32i    a14, a1, 208
-    xor     a4, a4, a14
     l32i    a5, a1, 12
-    l32i    a14, a1, 212
-    xor     a5, a5, a14
+    l32i    a6, a1, 208
+    l32i    a7, a1, 212
     ssai    31
-    src     a14, a5, a4
+    xor     a4, a4, a6
+    xor     a5, a5, a7
+    src     a6, a5, a4
     src     a4, a4, a5
-    mov     a5, a14
-    l32i    a6, a1, 56
-    l32i    a14, a1, 216
-    xor     a6, a6, a14
-    l32i    a7, a1, 60
-    l32i    a14, a1, 220
-    xor     a7, a7, a14
+    l32i    a8, a1, 56
+    l32i    a9, a1, 60
+    l32i    a10, a1, 216
+    l32i    a11, a1, 220
     ssai    26
-    src     a14, a7, a6
-    src     a6, a6, a7
-    mov     a7, a14
-    l32i    a8, a1, 104
-    l32i    a14, a1, 224
-    xor     a8, a8, a14
-    l32i    a9, a1, 108
-    l32i    a14, a1, 228
-    xor     a9, a9, a14
-    ssai    7
-    src     a14, a9, a8
+    xor     a8, a8, a10
+    xor     a9, a9, a11
+    src     a10, a9, a8
     src     a8, a8, a9
-    mov     a9, a14
-    l32i    a10, a1, 152
-    l32i    a14, a1, 232
-    xor     a10, a10, a14
-    l32i    a11, a1, 156
-    l32i    a14, a1, 236
-    xor     a11, a11, a14
-    ssai    24
-    src     a14, a11, a10
-    src     a10, a10, a11
-    mov     a11, a14
-    l32i    a12, a1, 160
-    l32i    a14, a1, 200
+    l32i    a12, a1, 104
+    l32i    a13, a1, 108
+    l32i    a14, a1, 224
+    l32i    a15, a1, 228
+    ssai    7
     xor     a12, a12, a14
-    l32i    a13, a1, 164
-    l32i    a14, a1, 204
-    xor     a13, a13, a14
-    ssai    14
+    xor     a13, a13, a15
     src     a14, a13, a12
     src     a12, a12, a13
-    mov     a13, a14
-    and     a14, a6, a8
-    xor     a14, a14, a8
-    xor     a14, a14, a4
-    s32i    a14, a2, 80
-    and     a14, a7, a9
-    xor     a14, a14, a9
-    xor     a14, a14, a5
-    s32i    a14, a2, 84
-    and     a14, a8, a10
-    xor     a14, a14, a10
-    xor     a14, a14, a6
-    s32i    a14, a2, 88
-    and     a14, a9, a11
-    xor     a14, a14, a11
-    xor     a14, a14, a7
-    s32i    a14, a2, 92
-    and     a14, a10, a12
-    xor     a14, a14, a12
-    xor     a14, a14, a8
-    s32i    a14, a2, 96
-    and     a14, a11, a13
-    xor     a14, a14, a13
-    xor     a14, a14, a9
-    s32i    a14, a2, 100
-    and     a14, a12, a4
-    xor     a14, a14, a4
-    xor     a14, a14, a10
-    s32i    a14, a2, 104
-    and     a14, a13, a5
-    xor     a14, a14, a5
-    xor     a14, a14, a11
-    s32i    a14, a2, 108
-    and     a14, a4, a6
-    xor     a14, a14, a6
-    xor     a14, a14, a12
-    s32i    a14, a2, 112
-    and     a14, a5, a7
-    xor     a14, a14, a7
-    xor     a14, a14, a13
-    s32i    a14, a2, 116
+    l32i    a5, a1, 152
+    l32i    a7, a1, 156
+    l32i    a9, a1, 232
+    l32i    a11, a1, 236
+    ssai    24
+    xor     a5, a5, a9
+    xor     a7, a7, a11
+    src     a9, a7, a5
+    src     a5, a5, a7
+    l32i    a13, a1, 160
+    l32i    a15, a1, 164
+    l32i    a7, a1, 200
+    l32i    a11, a1, 204
+    ssai    14
+    xor     a13, a13, a7
+    xor     a15, a15, a11
+    src     a7, a15, a13
+    src     a13, a13, a15
+    and     a15, a8, a12
+    xor     a15, a15, a12
+    xor     a15, a15, a4
+    s32i    a15, a2, 80
+    and     a15, a10, a14
+    xor     a15, a15, a14
+    xor     a15, a15, a6
+    s32i    a15, a2, 84
+    and     a15, a12, a5
+    xor     a15, a15, a5
+    xor     a15, a15, a8
+    s32i    a15, a2, 88
+    and     a15, a14, a9
+    xor     a15, a15, a9
+    xor     a15, a15, a10
+    s32i    a15, a2, 92
+    and     a15, a5, a13
+    xor     a15, a15, a13
+    xor     a15, a15, a12
+    s32i    a15, a2, 96
+    and     a15, a9, a7
+    xor     a15, a15, a7
+    xor     a15, a15, a14
+    s32i    a15, a2, 100
+    and     a15, a13, a4
+    xor     a15, a15, a4
+    xor     a15, a15, a5
+    s32i    a15, a2, 104
+    and     a15, a7, a6
+    xor     a15, a15, a6
+    xor     a15, a15, a9
+    s32i    a15, a2, 108
+    and     a15, a4, a8
+    xor     a15, a15, a8
+    xor     a15, a15, a13
+    s32i    a15, a2, 112
+    and     a15, a6, a10
+    xor     a15, a15, a10
+    xor     a15, a15, a7
+    s32i    a15, a2, 116
     l32i    a4, a1, 32
-    l32i    a14, a1, 232
-    xor     a4, a4, a14
     l32i    a5, a1, 36
-    l32i    a14, a1, 236
-    xor     a5, a5, a14
+    l32i    a6, a1, 232
+    l32i    a7, a1, 236
     ssai    5
-    src     a14, a5, a4
+    xor     a4, a4, a6
+    xor     a5, a5, a7
+    src     a6, a5, a4
     src     a4, a4, a5
-    mov     a5, a14
-    l32i    a6, a1, 40
-    l32i    a14, a1, 200
-    xor     a6, a6, a14
-    l32i    a7, a1, 44
-    l32i    a14, a1, 204
-    xor     a7, a7, a14
+    l32i    a8, a1, 40
+    l32i    a9, a1, 44
+    l32i    a10, a1, 200
+    l32i    a11, a1, 204
     ssai    28
-    src     a14, a6, a7
-    src     a6, a7, a6
-    mov     a7, a14
-    l32i    a8, a1, 88
+    xor     a8, a8, a10
+    xor     a9, a9, a11
+    src     a10, a8, a9
+    src     a8, a9, a8
+    l32i    a12, a1, 88
+    l32i    a13, a1, 92
     l32i    a14, a1, 208
-    xor     a8, a8, a14
-    l32i    a9, a1, 92
-    l32i    a14, a1, 212
-    xor     a9, a9, a14
+    l32i    a15, a1, 212
     ssai    22
-    src     a14, a9, a8
-    src     a8, a8, a9
-    mov     a9, a14
-    l32i    a10, a1, 136
-    l32i    a14, a1, 216
-    xor     a10, a10, a14
-    l32i    a11, a1, 140
-    l32i    a14, a1, 220
-    xor     a11, a11, a14
-    ssai    17
-    src     a14, a11, a10
-    src     a10, a10, a11
-    mov     a11, a14
-    l32i    a12, a1, 184
-    l32i    a14, a1, 224
     xor     a12, a12, a14
-    l32i    a13, a1, 188
-    l32i    a14, a1, 228
-    xor     a13, a13, a14
+    xor     a13, a13, a15
+    src     a14, a13, a12
+    src     a12, a12, a13
+    l32i    a5, a1, 136
+    l32i    a7, a1, 140
+    l32i    a9, a1, 216
+    l32i    a11, a1, 220
+    ssai    17
+    xor     a5, a5, a9
+    xor     a7, a7, a11
+    src     a9, a7, a5
+    src     a5, a5, a7
+    l32i    a13, a1, 184
+    l32i    a15, a1, 188
+    l32i    a7, a1, 224
+    l32i    a11, a1, 228
     ssai    8
+    xor     a13, a13, a7
+    xor     a15, a15, a11
+    src     a7, a13, a15
+    src     a13, a15, a13
+    and     a15, a8, a12
+    xor     a15, a15, a12
+    xor     a15, a15, a4
+    s32i    a15, a2, 120
+    and     a15, a10, a14
+    xor     a15, a15, a14
+    xor     a15, a15, a6
+    s32i    a15, a2, 124
+    and     a15, a12, a5
+    xor     a15, a15, a5
+    xor     a15, a15, a8
+    s32i    a15, a2, 128
+    and     a15, a14, a9
+    xor     a15, a15, a9
+    xor     a15, a15, a10
+    s32i    a15, a2, 132
+    and     a15, a5, a13
+    xor     a15, a15, a13
+    xor     a15, a15, a12
+    s32i    a15, a2, 136
+    and     a15, a9, a7
+    xor     a15, a15, a7
+    xor     a15, a15, a14
+    s32i    a15, a2, 140
+    and     a15, a13, a4
+    xor     a15, a15, a4
+    xor     a15, a15, a5
+    s32i    a15, a2, 144
+    and     a15, a7, a6
+    xor     a15, a15, a6
+    xor     a15, a15, a9
+    s32i    a15, a2, 148
+    and     a15, a4, a8
+    xor     a15, a15, a8
+    xor     a15, a15, a13
+    s32i    a15, a2, 152
+    and     a15, a6, a10
+    xor     a15, a15, a10
+    xor     a15, a15, a7
+    s32i    a15, a2, 156
+    l32i    a4, a1, 16
+    l32i    a5, a1, 20
+    l32i    a6, a1, 216
+    l32i    a7, a1, 220
+    ssai    2
+    xor     a4, a4, a6
+    xor     a5, a5, a7
+    src     a6, a4, a5
+    src     a4, a5, a4
+    l32i    a8, a1, 64
+    l32i    a9, a1, 68
+    l32i    a10, a1, 224
+    l32i    a11, a1, 228
+    ssai    9
+    xor     a8, a8, a10
+    xor     a9, a9, a11
+    src     a10, a8, a9
+    src     a8, a9, a8
+    l32i    a12, a1, 112
+    l32i    a13, a1, 116
+    l32i    a14, a1, 232
+    l32i    a15, a1, 236
+    ssai    25
+    xor     a12, a12, a14
+    xor     a13, a13, a15
     src     a14, a12, a13
     src     a12, a13, a12
-    mov     a13, a14
-    and     a14, a6, a8
-    xor     a14, a14, a8
-    xor     a14, a14, a4
-    s32i    a14, a2, 120
-    and     a14, a7, a9
-    xor     a14, a14, a9
-    xor     a14, a14, a5
-    s32i    a14, a2, 124
-    and     a14, a8, a10
-    xor     a14, a14, a10
-    xor     a14, a14, a6
-    s32i    a14, a2, 128
-    and     a14, a9, a11
-    xor     a14, a14, a11
-    xor     a14, a14, a7
-    s32i    a14, a2, 132
-    and     a14, a10, a12
-    xor     a14, a14, a12
-    xor     a14, a14, a8
-    s32i    a14, a2, 136
-    and     a14, a11, a13
-    xor     a14, a14, a13
-    xor     a14, a14, a9
-    s32i    a14, a2, 140
-    and     a14, a12, a4
-    xor     a14, a14, a4
-    xor     a14, a14, a10
-    s32i    a14, a2, 144
-    and     a14, a13, a5
-    xor     a14, a14, a5
-    xor     a14, a14, a11
-    s32i    a14, a2, 148
-    and     a14, a4, a6
-    xor     a14, a14, a6
-    xor     a14, a14, a12
-    s32i    a14, a2, 152
-    and     a14, a5, a7
-    xor     a14, a14, a7
-    xor     a14, a14, a13
-    s32i    a14, a2, 156
-    l32i    a4, a1, 16
-    l32i    a14, a1, 216
-    xor     a4, a4, a14
-    l32i    a5, a1, 20
-    l32i    a14, a1, 220
-    xor     a5, a5, a14
-    ssai    2
-    src     a14, a4, a5
-    src     a4, a5, a4
-    mov     a5, a14
-    l32i    a6, a1, 64
-    l32i    a14, a1, 224
-    xor     a6, a6, a14
-    l32i    a7, a1, 68
-    l32i    a14, a1, 228
-    xor     a7, a7, a14
-    ssai    9
-    src     a14, a6, a7
-    src     a6, a7, a6
-    mov     a7, a14
-    l32i    a8, a1, 112
-    l32i    a14, a1, 232
-    xor     a8, a8, a14
-    l32i    a9, a1, 116
-    l32i    a14, a1, 236
-    xor     a9, a9, a14
-    ssai    25
-    src     a14, a8, a9
-    src     a8, a9, a8
-    mov     a9, a14
-    l32i    a10, a1, 120
-    l32i    a14, a1, 200
-    xor     a10, a10, a14
-    l32i    a11, a1, 124
-    l32i    a14, a1, 204
-    xor     a11, a11, a14
+    l32i    a5, a1, 120
+    l32i    a7, a1, 124
+    l32i    a9, a1, 200
+    l32i    a11, a1, 204
     ssai    23
-    src     a14, a10, a11
-    src     a10, a11, a10
-    mov     a11, a14
-    l32i    a12, a1, 168
-    l32i    a14, a1, 208
-    xor     a12, a12, a14
-    l32i    a13, a1, 172
-    l32i    a14, a1, 212
-    xor     a13, a13, a14
+    xor     a5, a5, a9
+    xor     a7, a7, a11
+    src     a9, a5, a7
+    src     a5, a7, a5
+    l32i    a13, a1, 168
+    l32i    a15, a1, 172
+    l32i    a7, a1, 208
+    l32i    a11, a1, 212
     ssai    30
-    src     a14, a13, a12
-    src     a12, a12, a13
-    mov     a13, a14
-    and     a14, a6, a8
-    xor     a14, a14, a8
-    xor     a14, a14, a4
-    s32i    a14, a2, 160
-    and     a14, a7, a9
-    xor     a14, a14, a9
-    xor     a14, a14, a5
-    s32i    a14, a2, 164
-    and     a14, a8, a10
-    xor     a14, a14, a10
-    xor     a14, a14, a6
-    s32i    a14, a2, 168
-    and     a14, a9, a11
-    xor     a14, a14, a11
-    xor     a14, a14, a7
-    s32i    a14, a2, 172
-    and     a14, a10, a12
-    xor     a14, a14, a12
-    xor     a14, a14, a8
-    s32i    a14, a2, 176
-    and     a14, a11, a13
-    xor     a14, a14, a13
-    xor     a14, a14, a9
-    s32i    a14, a2, 180
-    and     a14, a12, a4
-    xor     a14, a14, a4
-    xor     a14, a14, a10
-    s32i    a14, a2, 184
-    and     a14, a13, a5
-    xor     a14, a14, a5
-    xor     a14, a14, a11
-    s32i    a14, a2, 188
-    and     a14, a4, a6
-    xor     a14, a14, a6
-    xor     a14, a14, a12
-    s32i    a14, a2, 192
-    and     a14, a5, a7
-    xor     a14, a14, a7
-    xor     a14, a14, a13
-    s32i    a14, a2, 196
-    addi    a3, a3, 8
+    xor     a13, a13, a7
+    xor     a15, a15, a11
+    src     a7, a15, a13
+    src     a13, a13, a15
+    and     a15, a8, a12
+    xor     a15, a15, a12
+    xor     a15, a15, a4
+    s32i    a15, a2, 160
+    and     a15, a10, a14
+    xor     a15, a15, a14
+    xor     a15, a15, a6
+    s32i    a15, a2, 164
+    and     a15, a12, a5
+    xor     a15, a15, a5
+    xor     a15, a15, a8
+    s32i    a15, a2, 168
+    and     a15, a14, a9
+    xor     a15, a15, a9
+    xor     a15, a15, a10
+    s32i    a15, a2, 172
+    and     a15, a5, a13
+    xor     a15, a15, a13
+    xor     a15, a15, a12
+    s32i    a15, a2, 176
+    and     a15, a9, a7
+    xor     a15, a15, a7
+    xor     a15, a15, a14
+    s32i    a15, a2, 180
+    and     a15, a13, a4
+    xor     a15, a15, a4
+    xor     a15, a15, a5
+    s32i    a15, a2, 184
+    and     a15, a7, a6
+    xor     a15, a15, a6
+    xor     a15, a15, a9
+    s32i    a15, a2, 188
+    and     a15, a4, a8
+    xor     a15, a15, a8
+    xor     a15, a15, a13
+    s32i    a15, a2, 192
+    and     a15, a6, a10
+    xor     a15, a15, a10
+    xor     a15, a15, a7
+    s32i    a15, a2, 196
     l32i    a14, a1, 240
+    addi    a3, a3, 8
     addi    a14, a14, -1
     s32i    a14, a1, 240
     bnez    a14, .Lkeccak_round2

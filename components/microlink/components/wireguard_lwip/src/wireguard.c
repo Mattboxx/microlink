@@ -723,8 +723,15 @@ struct wireguard_peer *wireguard_process_initiation_message(struct wireguard_dev
 			// Hi := Hash(Hi || msg.static)
 			wireguard_mix_hash(hash, msg->enc_static, sizeof(msg->enc_static));
 
+			/* A classic initiation is answered even from a peer we use the
+			 * hybrid handshake with (Mattboxx; the reference refuses,
+			 * HasKEM != hybridHandshake): a peer whose view of our capability
+			 * is stale (after our update) would otherwise never connect until
+			 * it refreshed its netmap. Only the peer's own static key can
+			 * produce this message, and we never fall back ourselves (our
+			 * initiations stay hybrid), so no third party can downgrade. */
 			peer = peer_lookup_by_pubkey(device, s);
-			if (peer && !peer->hybrid && peer_static_dh(device, peer)) {
+			if (peer && peer_static_dh(device, peer)) {
 				handshake = peer->handshake;
 
 				// (Ci,k) := Kdf2(Ci,DH(Sprivi,Spubr))
@@ -1212,10 +1219,12 @@ struct wireguard_peer *wireguard_process_initiation_hybrid(struct wireguard_devi
 	if (!wireguard_aead_decrypt(s, msg->enc_static, sizeof(msg->enc_static), hash, WIREGUARD_HASH_LEN, 1, key)) goto out;
 	wireguard_mix_hash(hash, msg->enc_static, sizeof(msg->enc_static));
 
-	// A peer we use the classic handshake with refuses this one (HasKEM != hybridHandshake),
-	// except in follow mode, where a capable peer may still believe we are hybrid.
+	// Answered from any known peer, also one we use the classic handshake
+	// with (Mattboxx; the reference refuses, HasKEM != hybridHandshake): our
+	// view of its capability may be stale, and the stronger handshake costs
+	// no security. Hybrid lengths reach here only while accepted.
 	peer = peer_lookup_by_pubkey(device, s);
-	if (!peer || !(peer->hybrid || (s_hybrid_follow && peer->hybrid_capable)) || !peer_static_dh(device, peer)) goto out;
+	if (!peer || !peer_static_dh(device, peer)) goto out;
 	/* The encapsulation key check of Go's mlkem.NewEncapsulationKey768 (done
 	 * there before the static key; here once the peer is known: same result,
 	 * less work for an unknown sender). */

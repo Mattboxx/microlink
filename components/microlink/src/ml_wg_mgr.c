@@ -800,6 +800,35 @@ static void peer_apply_hybrid(microlink_t *ml, ml_peer_t *p) {
     p->hybrid = want;
 }
 
+/* A known peer keeps its WireGuard slot when the netmap sends it again, and
+ * its routes used to be added only: a subnet it no longer advertised, or that
+ * moved to another peer, stayed on the old one until a restart. */
+static void drop_withdrawn_routes(microlink_t *ml, const ml_peer_t *p) {
+    struct wireguardif_range *keep = ml_psram_calloc(2 + MICROLINK_MAX_PEER_ROUTES, sizeof *keep);
+    int n = 0;
+    if (!keep) return;   /* the old routes stay; the next update tries again */
+    for (int r = -2; r < p->subnet_route_count; r++) {
+        uint32_t net = p->vpn_ip;
+        uint8_t plen = 32;
+        if (r == -1) {
+            if (!ml->config.exit_node_ip || p->vpn_ip != ml->config.exit_node_ip || !p->is_exit_node) continue;
+            net = 0; plen = 0;
+        } else if (r >= 0) {
+            net = p->subnet_routes[r].network;
+            plen = p->subnet_routes[r].prefix_len;
+            if (plen == 0 || plen > 32) continue;
+        }
+        ip_addr_set_zero_ip4(&keep[n].ip);
+        ip_addr_set_zero_ip4(&keep[n].mask);
+        ip4_addr_set_u32(ip_2_ip4(&keep[n].ip), lwip_htonl(net));
+        ip4_addr_set_u32(ip_2_ip4(&keep[n].mask), plen ? lwip_htonl(0xFFFFFFFFUL << (32 - plen)) : 0);
+        n++;
+    }
+    int dropped = wireguardif_keep_allowed_ips((struct netif *)ml->wg_netif, (u8_t)p->wg_peer_index, keep, n);
+    free(keep);
+    if (dropped > 0) ESP_LOGI(TAG, "%s: %d withdrawn route(s) removed", p->hostname, dropped);
+}
+
 static int add_peer(microlink_t *ml, const ml_peer_update_t *update) {
     /* Peer allowlist filter: don't waste WG slots on non-allowed peers.
      * Still process updates for existing peers (they may become allowed later). */
@@ -1043,6 +1072,7 @@ static int add_peer(microlink_t *ml, const ml_peer_update_t *update) {
              * matching peer using allowed_ips. Without this, the hook
              * would route to WG and WG would drop the packet because no
              * peer claims that prefix. */
+            drop_withdrawn_routes(ml, p);
             for (int r = 0; r < p->subnet_route_count; r++) {
                 uint8_t plen = p->subnet_routes[r].prefix_len;
                 if (plen == 0 || plen > 32) continue;

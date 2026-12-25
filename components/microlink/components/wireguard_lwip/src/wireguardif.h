@@ -126,6 +126,12 @@ err_t wireguardif_update_endpoint(struct netif *netif, u8_t peer_index, const ip
 err_t wireguardif_add_allowed_ip(struct netif *netif, u8_t peer_index,
                                   const ip_addr_t *ip, const ip_addr_t *mask);
 
+// Drop the allowed IPs of a peer that are not in keep[] (e.g. a subnet route it
+// no longer advertises). Returns how many were dropped, -1 on a bad argument.
+struct wireguardif_range { ip_addr_t ip, mask; };
+int wireguardif_keep_allowed_ips(struct netif *netif, u8_t peer_index,
+                                 const struct wireguardif_range *keep, int count);
+
 // Pin the WG UDP socket to a specific upstream netif (typically the STA).
 // Without this, when netif_default is flipped to the WG netif (for exit-node
 // routing) the encapsulated UDP packets loop back into the WG tunnel. Calling

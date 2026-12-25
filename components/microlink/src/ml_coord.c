@@ -4116,6 +4116,19 @@ static void ctrl_transport_failed(microlink_t *ml)
              ml->ctrl_saas_tls ? "80" : "443", ml->ctrl_saas_tls ? "443 (TLS)" : "80");
 }
 
+/* Is this STUN answer the second opinion the NAT check waits for? Only another
+ * server shows whether the mapping depends on the destination: a second answer
+ * of the same one matched itself and reported every NAT as a cone. The same
+ * server with a new public address means another uplink or lease, so the check
+ * starts again. Based on Csontikka's MicroLink f1c7af8 and 354c88b, MIT. */
+static bool stun_nat_second(microlink_t *ml, uint32_t server, uint32_t pub_ip) {
+    if (server == ml->stun_nat_server) {
+        if (pub_ip != ml->stun_public_ip) ml->stun_nat_checked = false;
+        return false;
+    }
+    return !ml->stun_nat_checked;
+}
+
 void ml_coord_task(void *arg) {
     microlink_t *ml = (microlink_t *)arg;
     EventBits_t startup = xEventGroupWaitBits(ml->events,
@@ -4493,6 +4506,7 @@ void ml_coord_task(void *arg) {
                             /* First STUN result (primary server) */
                             ml->stun_public_ip = pub_ip;
                             ml->stun_public_port = pub_port;
+                            ml->stun_nat_server = stun_pkt.src_ip;
                             ml->stun_retry_count = 0;
                             /* Send probe to fallback for symmetric NAT check */
                             if (!ml->stun_nat_checked && ml->stun_fallback_ip) {
@@ -4500,11 +4514,11 @@ void ml_coord_task(void *arg) {
                                                        ML_STUN_FALLBACK_PORT);
                                 ESP_LOGI(TAG, "Sent STUN to fallback for NAT type detection");
                             }
-                        } else if (!ml->stun_nat_checked) {
-                            /* Second STUN result (fallback) — compare ports */
+                        } else if (stun_nat_second(ml, stun_pkt.src_ip, pub_ip)) {
+                            /* Answer of a second server — compare ports */
                             ml->stun_secondary_port = pub_port;
                             ml->stun_nat_checked = true;
-                            if (ml->stun_public_port != pub_port) {
+                            if (ml->stun_public_port != pub_port || ml->stun_public_ip != pub_ip) {
                                 ml->nat_mapping_varies = true;
                                 ESP_LOGW(TAG, "Symmetric NAT detected: port %u vs %u "
                                          "(direct connections unlikely)",
@@ -4519,6 +4533,10 @@ void ml_coord_task(void *arg) {
                             ml->stun_public_ip = pub_ip;
                             ml->stun_public_port = pub_port;
                             ml->stun_retry_count = 0;
+                            if (!ml->stun_nat_checked && ml->stun_fallback_ip &&
+                                ml->stun_fallback_ip != stun_pkt.src_ip) {
+                                ml_stun_send_probe_to(ml, ml->stun_fallback_ip, ML_STUN_FALLBACK_PORT);
+                            }
                         }
                         parsed = true;
                     }

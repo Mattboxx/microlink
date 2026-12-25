@@ -767,7 +767,6 @@ static void wireguardif_process_response_message(struct wireguard_device *device
 }
 
 static bool peer_add_ip(struct wireguard_device *device, int slot, ip_addr_t ip, ip_addr_t mask) {
-	struct wireguard_peer *peer = &device->peers[slot];
 	struct wireguard_allowed_ip *allowed;
 	int x;
 	// Look for existing match first
@@ -777,9 +776,9 @@ static bool peer_add_ip(struct wireguard_device *device, int slot, ip_addr_t ip,
 			return true;
 		}
 	}
-	// Look for a free inline slot
-	for (x=0; x < WIREGUARD_MAX_SRC_IPS; x++) {
-		allowed = &peer->allowed_source_ips[x];
+	// Look for a free slot: inline, or an extra one freed by a dropped route
+	for (x=0; x < peer_allowed_count(device, slot); x++) {
+		allowed = peer_allowed(device, slot, x);
 		if (!allowed->valid) {
 			allowed->ip = ip;
 			allowed->mask = mask;
@@ -1586,6 +1585,30 @@ err_t wireguardif_add_allowed_ip(struct netif *netif, u8_t peer_index,
 		result = peer_add_ip((struct wireguard_device *)netif->state, peer_index, *ip, *mask) ? ERR_OK : ERR_MEM;
 	}
 	return result;
+}
+
+/* One flag per dropped entry: a packet looking the table up on another task
+ * sees the entry or does not, never a half-written one. */
+static int peer_keep_ips(struct wireguard_device *device, int slot, const struct wireguardif_range *keep, int count) {
+	int dropped = 0;
+	for (int x = 0; x < peer_allowed_count(device, slot); x++) {
+		struct wireguard_allowed_ip *allowed = peer_allowed(device, slot, x);
+		if (!allowed->valid) continue;
+		bool wanted = false;
+		for (int i = 0; i < count && !wanted; i++)
+			wanted = ip_addr_cmp(&allowed->ip, &keep[i].ip) && ip_addr_cmp(&allowed->mask, &keep[i].mask);
+		if (wanted) continue;
+		__atomic_store_n(&allowed->valid, false, __ATOMIC_RELEASE);
+		dropped++;
+	}
+	return dropped;
+}
+
+int wireguardif_keep_allowed_ips(struct netif *netif, u8_t peer_index,
+                                 const struct wireguardif_range *keep, int count) {
+	struct wireguard_peer *peer;
+	if (!keep || count <= 0 || wireguardif_lookup_peer(netif, peer_index, &peer) != ERR_OK) return -1;
+	return peer_keep_ips((struct wireguard_device *)netif->state, peer_index, keep, count);
 }
 
 err_t wireguardif_set_upstream_netif(struct netif *wg_netif,
